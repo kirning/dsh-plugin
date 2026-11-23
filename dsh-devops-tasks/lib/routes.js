@@ -271,6 +271,8 @@ export function createRoutes(deps = {}) {
       }
       try {
         const result = await lifecycle(reference, {
+          engine: typeof payload.engine === 'string' ? payload.engine : undefined,
+          wslcPath: typeof config.wslcPath === 'string' ? config.wslcPath : undefined,
           podmanPath: typeof config.podmanPath === 'string' ? config.podmanPath : undefined,
         })
         writeJson(response, 200, result)
@@ -285,6 +287,8 @@ export function createRoutes(deps = {}) {
       // a browser can change engine state, and each takes one narrow id.
       try {
         const listed = await listContainers({
+          engine: url.searchParams.get('engine') ?? undefined,
+          wslcPath: typeof config.wslcPath === 'string' ? config.wslcPath : undefined,
           podmanPath: typeof config.podmanPath === 'string' ? config.podmanPath : undefined,
         })
         writeJson(response, 200, { ...listed, count: listed.containers.length })

@@ -406,11 +406,14 @@ window.__ModuleLoader__.load({
       "sess.sendFailed": "发送失败：{message}",
       "sess.sessionServiceMissing": "会话服务不可用，请重开工作台后再试",
       // Containers tab.
-      "container.hint": "本机 podman 里的全部容器，包含已停止的；可直接启动或停止。",
+      "container.hint": "本机容器列表（含已停止），可切换容器工具，也可直接启动或停止。",
+      "container.engine": "容器工具",
+      "container.engineWslc": "WSL 容器（wslc）",
+      "container.enginePodman": "Podman",
       "container.count": "共 {n} 个容器，运行中 {running} 个",
       "container.fetchedAt": "更新于 {time}",
       "container.error": "读取容器失败：{message}",
-      "container.empty": "podman 里还没有容器。",
+      "container.empty": "这个容器工具里还没有容器。",
       "container.start": "启动",
       "container.stop": "停止",
       "container.starting": "启动中…",
@@ -613,11 +616,14 @@ window.__ModuleLoader__.load({
       "sess.sendFailed": "Send failed: {message}",
       "sess.sessionServiceMissing": "Session service unavailable — reopen the workbench and retry",
       // Containers tab.
-      "container.hint": "Every podman container on this machine, stopped ones included. Start or stop them right here.",
+      "container.hint": "Every container on this machine, stopped ones included. Pick the engine, then start or stop.",
+      "container.engine": "Engine",
+      "container.engineWslc": "WSL containers (wslc)",
+      "container.enginePodman": "Podman",
       "container.count": "{n} containers, {running} running",
       "container.fetchedAt": "Updated {time}",
       "container.error": "Could not read containers: {message}",
-      "container.empty": "No containers in podman yet.",
+      "container.empty": "No containers in this engine yet.",
       "container.start": "Start",
       "container.stop": "Stop",
       "container.starting": "Starting…",
@@ -688,27 +694,27 @@ window.__ModuleLoader__.load({
         return this.request("/health");
       }
 
-      /** The local podman containers the 容器管理 tab lists. */
-      containers() {
-        return this.request("/containers");
+      /** The local containers the 容器管理 tab lists, for one engine. */
+      containers(engine) {
+        return this.request("/containers" + (typeof engine === "string" && engine !== "" ? "?engine=" + encodeURIComponent(engine) : ""));
       }
 
       /** Start one container by short id. */
-      startContainer(id) {
-        return this.action("/containers/start", id);
+      startContainer(id, engine) {
+        return this.action("/containers/start", id, engine);
       }
 
       /** Stop one container by short id. */
-      stopContainer(id) {
-        return this.action("/containers/stop", id);
+      stopContainer(id, engine) {
+        return this.action("/containers/stop", id, engine);
       }
 
-      /** POST one container reference to a lifecycle route. */
-      async action(path, id) {
+      /** POST one container reference (plus engine) to a lifecycle route. */
+      async action(path, id, engine) {
         return readJson(await fetch(API + path, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ id }),
+          body: JSON.stringify(typeof engine === "string" && engine !== "" ? { id, engine } : { id }),
         }));
       }
     }
@@ -2857,6 +2863,32 @@ window.__ModuleLoader__.load({
     /** Container states that have their own dictionary word. */
     const CONTAINER_STATES = ["running", "paused", "exited", "created", "restarting", "dead"];
 
+    /** localStorage key of the chosen container engine; absent means the default. */
+    const ENGINE_STORE = "dsh-devops-tasks:engine";
+
+    /** Engines the tab offers, in menu order (the first is the default). */
+    const CONTAINER_ENGINES = ["wslc", "podman"];
+
+    /** Engine remembered from last time, `wslc` when nothing was stored. */
+    function loadEngine() {
+      try {
+        const stored = window.localStorage.getItem(ENGINE_STORE);
+        if (typeof stored === "string" && CONTAINER_ENGINES.includes(stored)) return stored;
+      } catch {
+        /* storage may be unavailable; the default still works */
+      }
+      return CONTAINER_ENGINES[0];
+    }
+
+    /** Remember the engine so the next visit opens on the same one. */
+    function saveEngine(engine) {
+      try {
+        window.localStorage.setItem(ENGINE_STORE, engine);
+      } catch {
+        /* ignore quota / private mode */
+      }
+    }
+
     /** Localised state word, falling back to what podman printed. */
     function containerStateText(t, row) {
       const state = typeof row.state === "string" ? row.state : "";
@@ -2884,13 +2916,15 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The 「容器管理」 tab: the local podman containers, each row carrying the
-     * one lifecycle button its state allows. The host runs podman, so a
-     * successful action is followed by a fresh listing.
+     * The 「容器管理」 tab: the containers one engine holds (wslc by default,
+     * podman on switch), each row carrying the one lifecycle button its state
+     * allows. The host runs the engine, so a successful action is followed by a
+     * fresh listing.
      */
     function ContainersView(props) {
       const t = props.t;
       const api = props.api;
+      const [engine, setEngine] = react.useState(() => loadEngine());
       const [rows, setRows] = react.useState(null);
       const [loading, setLoading] = react.useState(false);
       const [error, setError] = react.useState("");
@@ -2898,10 +2932,11 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = react.useState("");
       const [actionError, setActionError] = react.useState("");
 
-      const load = () => {
+      const load = (target) => {
+        const which = typeof target === "string" && target !== "" ? target : engine;
         setLoading(true);
         setError("");
-        api.containers()
+        api.containers(which)
           .then((payload) => {
             setRows(Array.isArray(payload.containers) ? payload.containers : []);
             setFetchedAt(typeof payload.fetchedAt === "string" ? payload.fetchedAt : "");
@@ -2914,17 +2949,25 @@ window.__ModuleLoader__.load({
       };
 
       react.useEffect(() => {
-        load();
-      }, []);
+        load(engine);
+      }, [engine]);
+
+      const switchEngine = (next) => {
+        if (next === engine) return;
+        saveEngine(next);
+        setRows(null);
+        setActionError("");
+        setEngine(next);
+      };
 
       const act = (row, action) => {
         if (busy !== "") return;
         setBusy(row.id);
         setActionError("");
-        const call = action === "stop" ? api.stopContainer(row.id) : api.startContainer(row.id);
+        const call = action === "stop" ? api.stopContainer(row.id, engine) : api.startContainer(row.id, engine);
         call
           .then(() => {
-            load();
+            load(engine);
           })
           .catch((failure) => {
             setActionError(reasonOf(failure));
@@ -2989,12 +3032,22 @@ window.__ModuleLoader__.load({
 
       return h("div", { className: "dt-body" },
         h("div", { className: "dt-toolbar" },
+          h("label", { className: "dt-muted", style: { fontSize: "11.5px", display: "inline-flex", alignItems: "center", gap: "6px" } },
+            t("container.engine"),
+            h("select", {
+              className: "dt-select",
+              value: engine,
+              "aria-label": t("container.engine"),
+              onChange: (event) => switchEngine(event.target.value === "podman" ? "podman" : "wslc"),
+            },
+              h("option", { value: "wslc" }, t("container.engineWslc")),
+              h("option", { value: "podman" }, t("container.enginePodman")))),
           h("span", { className: "dt-muted", style: { fontSize: "11.5px" } }, t("container.hint")),
           h("span", { className: "dt-spacer" }),
           list.length === 0 ? null : h("span", { className: "dt-muted", style: { fontSize: "11.5px" } }, fill(t("container.count"), { n: list.length, running })),
           fetchedAt === "" ? null : h("span", { className: "dt-muted", style: { fontSize: "11.5px" } }, fill(t("container.fetchedAt"), { time: clockOf(fetchedAt) })),
           loading ? h("span", { className: "dt-spinner", role: "status", "aria-label": t("common.loading") }) : null,
-          h("button", { type: "button", className: "dt-btn", disabled: loading, onClick: load }, t("common.refresh"))),
+          h("button", { type: "button", className: "dt-btn", disabled: loading, onClick: () => load(engine) }, t("common.refresh"))),
 
         error === "" ? null : h("div", { className: "dt-empty" }, fill(t("container.error"), { message: error })),
         actionError === "" ? null : h("div", { className: "dt-notice", "data-kind": "error" }, fill(t("container.actionFailed"), { message: actionError })),

@@ -13,7 +13,9 @@
  *  - `mcpServerName` MCP 服务名，默认 `devops-mcp-agile`；
  *  - `endpoint`      直接指定 MCP URL（含 PAT），跳过配置发现；
  *  - `systemId` / `orgId` 指定请求头，跳过 `list_user_permission_systems`；
- *  - `view`          请求视图，默认 `org`（工作台是组织维度）。
+ *  - `view`          请求视图，默认 `org`（工作台是组织维度）；
+ *  - `wslcPath` / `podmanPath` 容器工具的可执行文件（容器管理页签用）；
+ *    缺省时依次看 `DSH_WSLC_BIN` / `DSH_PODMAN_BIN`、默认安装位置、PATH。
  *
  * @module dsh-devops-tasks
  */

@@ -39,7 +39,7 @@ dsh-devops-tasks/
 ├── client.js           # 浏览器半：sidebar.panellist 入口 + main 面板（手写 CJS 工厂，无构建）
 ├── lib/mcp.js          # 极简 MCP Streamable-HTTP JSON-RPC 客户端 + 端点发现
 ├── lib/devops.js       # 取数：三个桶的 scene、字段归一化、去重、排序、缓存
-├── lib/containers.js   # podman 容器列表与启停（podman ps --all --format json + start/stop）
+├── lib/containers.js   # wslc / podman 容器列表与启停（list/ps --all --format json + start/stop）
 ├── lib/routes.js       # /health、/snapshot（stale-while-revalidate）、/item-*、/containers、/containers/{start,stop}
 ├── cordis.patch.yml    # 自动挂载行
 └── package.json
@@ -53,9 +53,9 @@ dsh-devops-tasks/
 | `GET /api/dsh-devops-tasks/snapshot` | 完整快照：`counts`、`tabs.todo/review/created`（`items/total/truncated/partial`）、`warnings`、`fetchedAt`、`stale`。加 `?force=1` 强制回源 |
 | `GET /api/dsh-devops-tasks/item-detail?id=&systemId=` | 一条工作项的详情（按 `basic/people/plan/desc` 分组），平台响应是信封，`fieldList` 在 `body` 下一层 |
 | `GET /api/dsh-devops-tasks/item-log?id=&page=&size=` | 一条工作项的活动日志（`/agile-service/opera/list/{id}/1`，`size` 上限 100） |
-| `GET /api/dsh-devops-tasks/containers` | 本机 podman 容器列表：`containers`（`name/state/status/image/ports/created/createdText/networks/pod/id`）、`count`、`fetchedAt` |
-| `POST /api/dsh-devops-tasks/containers/start` | 启动一个容器，体 `{"id":"<短 id 或名字>"}`；成功 `{id, action, output, ranAt}`，失败 502 `{error}` |
-| `POST /api/dsh-devops-tasks/containers/stop` | 停止一个容器（优雅停止，宽限期由 podman 决定），其余同上 |
+| `GET /api/dsh-devops-tasks/containers?engine=wslc\|podman` | 所选容器工具的容器列表：`engine`、`containers`（`name/state/status/image/ports/created/createdText/networks/pod/id`）、`count`、`fetchedAt`；不带 `engine` 时用 `wslc` |
+| `POST /api/dsh-devops-tasks/containers/start` | 启动一个容器，体 `{"id":"<短 id 或名字>","engine":"wslc\|podman"}`；成功 `{id, engine, action, output, ranAt}`，失败 502 `{error}` |
+| `POST /api/dsh-devops-tasks/containers/stop` | 停止一个容器（优雅停止，宽限期由容器工具决定），其余同上 |
 
 这些接口都只接受**本机回环**请求（socket + Host 双校验），浏览器半靠同源 fetch 访问。
 
@@ -129,23 +129,29 @@ DevSecOps 的 MCP 通道冷启动很慢（实测首次 `initialize` + `tools/lis
 
 ## 容器管理（容器管理页签）
 
-面板第三个页签：列出本机 podman 的全部容器（含已停止），列是
-容器名称 / 状态 / 镜像 / 端口 / 创建时间 / 操作，右上角有刷新按钮。
+面板第三个页签：列出本机某个容器工具里的全部容器（含已停止），列是
+容器名称 / 状态 / 镜像 / 端口 / 创建时间 / 操作。工具栏最左边的下拉用来切换容器工具：
+**WSL 容器（`wslc`，默认）** 或 **Podman**，选择记在 `localStorage` 的
+`dsh-devops-tasks:engine`，下次进来还是同一个；右上角有刷新按钮。
 
 - **操作列只有一个按钮**，按状态给：运行中（含暂停、重启中）显示「停止」，其余显示「启动」；
   点下后按钮进入「启动中…/停止中…」并禁用其它行的按钮，成功后自动重新列一次，失败在原位提示原因。
   只做启动和停止，**不提供删除 / prune / 任意参数**。
-- 取数在宿主进程跑 `podman ps --all --format json`（`lib/containers.js`），
-  浏览器永远不直接碰容器引擎，`/api/dsh-devops-tasks/containers` 是唯一入口。
-- 启停走 `POST /api/dsh-devops-tasks/containers/{start,stop}`，请求体 `{"id":"<短 id 或名字>"}`；
-  宿主用 `/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/` 校验后只拼 `podman start|stop <id>`，
+- 取数在宿主进程跑所选容器工具（`lib/containers.js`），浏览器永远不直接碰容器引擎：
+  - `wslc list --all --format json`（每行一个 JSON 对象，输出形如 `ID/Names/Image/State/Status/Ports/CreatedAt/RunningFor`）；
+  - `podman ps --all --format json`（一个 JSON 数组）。
+  `GET /api/dsh-devops-tasks/containers?engine=wslc|podman` 是唯一入口，不带 `engine` 时用 `wslc`。
+- 启停走 `POST /api/dsh-devops-tasks/containers/{start,stop}`，请求体 `{"id":"<短 id 或名字>","engine":"wslc|podman"}`；
+  宿主用 `/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/` 校验后只拼 `<工具> start|stop <id>`，
   不把浏览器给的字符串当参数列表用。
-- podman 可执行文件解析顺序：插件配置 `podmanPath` → 环境变量 `DSH_PODMAN_BIN` →
-  `%LOCALAPPDATA%\Programs\Podman\podman.exe` → `/usr/bin/podman`、`/usr/local/bin/podman` → PATH 里的 `podman`。
-- 归一化：`Ports` 拼成 `0.0.0.0:8080->80/tcp`；`Created`（epoch 秒）转毫秒由面板格式化为 `YYYY-MM-DD HH:mm`；
+- 可执行文件解析顺序（两种工具相同）：插件配置 `wslcPath` / `podmanPath` → 环境变量 `DSH_WSLC_BIN` / `DSH_PODMAN_BIN` →
+  `%ProgramFiles%\WSL\wslc.exe` / `%LOCALAPPDATA%\Programs\Podman\podman.exe` → `/usr/bin`、`/usr/local/bin` → PATH 里的裸命令名。
+- 归一化：wslc 的 `Ports` 本来就是 `127.0.0.1:8888->8888/tcp` 这样的字符串，直接用；
+  podman 的 `Ports` 数组拼成 `0.0.0.0:8080->80/tcp`。创建时间优先用 epoch（podman `Created` 秒 ×1000，
+  wslc 解析 `CreatedAt` 的 `YYYY-MM-DD HH:mm:ss ±HHMM` 前缀），面板格式化成 `YYYY-MM-DD HH:mm`；
   排序为「运行中在前，其余按创建时间倒序」。
-- 时间戳字段缺失时退回 podman 自己的相对时间（`9 days ago`），不会显示空值。
-- 停止是优雅停止（`podman stop` 自带的宽限期），命令超时 120s；列列表超时 20s。
+- 时间戳字段缺失时退回工具自己的相对时间（`3 days ago`），不会显示空值。
+- 停止是优雅停止（工具自带的宽限期），命令超时 120s；列列表超时 20s。
 
 ## 安装 / 卸载
 
