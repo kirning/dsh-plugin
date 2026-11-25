@@ -27,227 +27,6 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
-// src/client/CompanyQuotaSection.tsx
-var import_react = require("react");
-var import_jsx_runtime = require("react/jsx-runtime");
-var POLL_MS = 6e4;
-var RETRY_MS = 1e4;
-function money(value) {
-  if (!Number.isFinite(value)) return "\xA50.00";
-  return "\xA5" + (value < 0.01 ? value.toFixed(4) : value.toFixed(2));
-}
-function tokens(value) {
-  if (!Number.isFinite(value) || value <= 0) return "0";
-  if (value >= 1e6) return `${(value / 1e6).toFixed(value >= 1e7 ? 1 : 2)}M`;
-  if (value >= 1e4) return `${Math.round(value / 1e3)}K`;
-  return String(Math.round(value));
-}
-function dateKey(year, monthIndex, day) {
-  return `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-function Calendar(props) {
-  const { daily, forecast, offset, onOffset, t } = props;
-  const now = /* @__PURE__ */ new Date();
-  const base = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-  const year = base.getFullYear();
-  const month = base.getMonth();
-  const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const byDate = new Map(daily.map((row) => [row.date, row]));
-  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  let monthCost = 0;
-  let monthTokens = 0;
-  for (const row of daily) {
-    if (row.date.slice(0, 7) !== monthKey) continue;
-    monthCost += row.cost;
-    monthTokens += row.tokens;
-  }
-  const cells = [];
-  for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
-  for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
-  const weekdays = t("weekdays").split(",");
-  const showForecast = forecast !== void 0 && monthKey === currentMonthKey;
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: styles.calendar, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: styles.calendarHead, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.muted, children: t("hint") }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: styles.monthNav, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", style: styles.navButton, "aria-label": t("prev"), onClick: () => onOffset(offset - 1), children: "\u2039" }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.monthLabel, children: monthKey }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", style: styles.navButton, "aria-label": t("next"), onClick: () => onOffset(offset + 1), children: "\u203A" })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: styles.weekRow, children: weekdays.map((label) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.weekCell, children: label }, label)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: styles.grid, children: cells.map((day, index) => {
-      if (day === null) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {}, `blank-${index}`);
-      const key = dateKey(year, month, day);
-      const row = byDate.get(key);
-      const cost = row === void 0 ? 0 : row.cost;
-      const used = row === void 0 ? 0 : row.tokens;
-      const isEnd = showForecast && !forecast.monthly && forecast.predictedKey === key;
-      const isLeft = showForecast && forecast.monthly && forecast.lastKey === key;
-      const cellStyle = {
-        ...styles.cell,
-        ...isEnd ? styles.cellEnd : isLeft ? styles.cellLeft : used > 0 || cost > 0 ? styles.cellUsed : null
-      };
-      const title = used > 0 || cost > 0 ? t("tooltip", { date: key, tokens: used.toLocaleString("en-US"), cost: money(cost) }) : key;
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: cellStyle, title, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.cellDay, children: day }),
-        (used > 0 || cost > 0 || isEnd || isLeft) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: styles.cellBody, children: [
-          used > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.cellTokens, children: tokens(used) }),
-          cost > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.cellCost, children: money(cost) }),
-          isEnd && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.badgeEnd, children: t("badgeEnd") }),
-          isLeft && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.badgeLeft, children: t("badgeLeft", { left: money(forecast.projectedLeft) }) })
-        ] })
-      ] }, key);
-    }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: styles.muted, children: daily.length === 0 ? t("none") : t("monthTotal", { tokens: tokens(monthTokens), cost: money(monthCost) }) }),
-    showForecast && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: styles.muted, children: forecast.monthly ? t("forecastLeft", { daily: money(forecast.daily), left: money(forecast.projectedLeft) }) : t("forecastEnd", { daily: money(forecast.daily), date: forecast.predictedKey }) })
-  ] });
-}
-function CompanyQuotaSection(props) {
-  const { t } = props;
-  const [doc, setDoc] = (0, import_react.useState)(null);
-  const [error, setError] = (0, import_react.useState)(null);
-  const [loading, setLoading] = (0, import_react.useState)(true);
-  const [refreshing, setRefreshing] = (0, import_react.useState)(false);
-  const [offset, setOffset] = (0, import_react.useState)(0);
-  const aliveRef = (0, import_react.useRef)(true);
-  const load = (0, import_react.useCallback)(async (path, method) => {
-    try {
-      const response = await fetch(path, method === "POST" ? { method: "POST" } : void 0);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const body = await response.json();
-      if (!aliveRef.current) return;
-      setDoc(body);
-      setError(null);
-    } catch (failure) {
-      if (!aliveRef.current) return;
-      setError(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      if (aliveRef.current) setLoading(false);
-    }
-  }, []);
-  const periodMs = doc?.quota === void 0 ? RETRY_MS : POLL_MS;
-  (0, import_react.useEffect)(() => {
-    aliveRef.current = true;
-    void load("api/company-quota/overview", "GET");
-    const timer = setInterval(() => {
-      void load("api/company-quota/overview", "GET");
-    }, periodMs);
-    return () => {
-      aliveRef.current = false;
-      clearInterval(timer);
-    };
-  }, [load, periodMs]);
-  const refresh = () => {
-    setRefreshing(true);
-    void load("api/company-quota/refresh", "POST").finally(() => {
-      if (aliveRef.current) setRefreshing(false);
-    });
-  };
-  const quota = doc?.quota;
-  const percent = quota === void 0 || quota.total <= 0 ? void 0 : (quota.total - quota.remaining) / quota.total * 100;
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { style: styles.section, "data-dsh-part": "company-quota", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { style: styles.header, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: styles.title, children: t("title") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.muted, children: t("account", { id: doc?.userId ?? "\u2014" }) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: styles.headerRight, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.muted, children: doc === null ? "" : t("updated", { time: new Date(doc.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", style: styles.refreshButton, onClick: refresh, disabled: refreshing, children: refreshing ? t("refreshing") : t("refresh") })
-      ] })
-    ] }),
-    loading && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.muted, children: t("loading") }),
-    error !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.error, children: t("error", { error }) }),
-    error === null && doc?.error !== void 0 && doc.quota === void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.error, children: t("error", { error: doc.error }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: styles.stats, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: styles.stat, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.statLabel, children: t("remaining") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.statValue, children: quota === void 0 ? "\u2014" : money(quota.remaining) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: styles.stat, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.statLabel, children: t("used") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.statValue, children: percent === void 0 ? "\u2014" : `${percent.toFixed(1)}%` })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: styles.stat, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.statLabel, children: t("today") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.statValue, children: doc === null ? "\u2014" : t("tokens", { tokens: tokens(doc.today.tokens) }) }),
-        doc !== null && doc.today.cost > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.muted, children: money(doc.today.cost) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.stat, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: styles.statLabel, children: t("reset", { date: quota?.resetsAt === void 0 ? "\u2014" : new Date(quota.resetsAt).toLocaleDateString() }) }) })
-    ] }),
-    doc !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { daily: doc.daily, forecast: doc.forecast, offset, onOffset: setOffset, t })
-  ] });
-}
-var styles = {
-  section: { display: "flex", flexDirection: "column", gap: "12px", maxWidth: "720px" },
-  header: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px" },
-  headerRight: { display: "flex", alignItems: "center", gap: "8px", flex: "none" },
-  title: { margin: "0 0 2px", fontSize: "16px", fontWeight: 600, lineHeight: "24px", color: "var(--dsw-alias-label-primary)" },
-  muted: { fontSize: "12px", lineHeight: "18px", color: "var(--dsw-alias-label-secondary)" },
-  error: { fontSize: "12px", lineHeight: "18px", color: "var(--dsw-alias-state-error-primary, #d4380d)" },
-  refreshButton: {
-    height: "28px",
-    padding: "0 12px",
-    border: "0.5px solid var(--dsw-alias-border-l2)",
-    borderRadius: "8px",
-    background: "transparent",
-    color: "var(--dsw-alias-label-primary)",
-    fontSize: "12px",
-    cursor: "pointer"
-  },
-  stats: { display: "flex", flexWrap: "wrap", gap: "8px 20px", alignItems: "baseline" },
-  stat: { display: "flex", alignItems: "baseline", gap: "6px" },
-  statLabel: { fontSize: "12px", color: "var(--dsw-alias-label-secondary)" },
-  statValue: { fontSize: "15px", fontWeight: 600, color: "var(--dsw-alias-label-primary)" },
-  calendar: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-    padding: "12px",
-    border: "0.5px solid var(--dsw-alias-border-l2)",
-    borderRadius: "12px",
-    background: "var(--dsw-alias-bg-layer-1)"
-  },
-  calendarHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" },
-  monthNav: { display: "flex", alignItems: "center", gap: "6px", flex: "none" },
-  monthLabel: { minWidth: "62px", textAlign: "center", fontSize: "12px", color: "var(--dsw-alias-label-primary)" },
-  navButton: {
-    width: "24px",
-    height: "24px",
-    border: "0.5px solid var(--dsw-alias-border-l2)",
-    borderRadius: "6px",
-    background: "transparent",
-    color: "var(--dsw-alias-label-primary)",
-    cursor: "pointer",
-    lineHeight: 1
-  },
-  weekRow: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "6px", textAlign: "center" },
-  weekCell: { fontSize: "11px", color: "var(--dsw-alias-label-secondary)" },
-  grid: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "6px" },
-  cell: {
-    position: "relative",
-    minHeight: "58px",
-    borderRadius: "8px",
-    padding: "4px",
-    border: "1px solid var(--dsw-alias-border-l2)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  cellUsed: { border: "1px solid var(--dsw-alias-state-business-primary, #4d6bfe)", background: "rgba(77,107,254,.14)" },
-  cellEnd: { border: "1px solid #f87171", background: "rgba(248,113,113,.14)" },
-  cellLeft: { border: "1px solid #7dd3fc", background: "rgba(125,211,252,.12)" },
-  cellDay: { position: "absolute", top: "3px", right: "6px", fontSize: "10px", color: "var(--dsw-alias-label-secondary)" },
-  cellBody: { display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" },
-  cellCost: { fontSize: "12px", fontWeight: 600, color: "#fcd34d" },
-  cellTokens: { fontSize: "10px", color: "var(--dsw-alias-label-secondary)" },
-  badgeEnd: { fontSize: "10px", fontWeight: 600, color: "#f87171", whiteSpace: "nowrap" },
-  badgeLeft: { fontSize: "10px", fontWeight: 600, color: "#7dd3fc", whiteSpace: "nowrap" }
-};
-
 // src/client/locales.ts
 var NS = "company-quota";
 var zh = {
@@ -275,7 +54,21 @@ var zh = {
   "forecastLeft": "\u6309\u5F53\u524D\u5747\u503C {daily}/\u5929\uFF0C\u6708\u5E95\u9884\u8BA1\u5269\u4F59 {left}",
   "badgeEnd": "\u9884\u8BA1\u7528\u5B8C",
   "badgeLeft": "\u5269 {left}",
-  "tooltip": "{date} \xB7 {tokens} tokens \xB7 {cost}"
+  "tooltip": "{date} \xB7 {tokens} tokens \xB7 {cost}",
+  "modelsTitle": "\u53EF\u7528\u6A21\u578B",
+  "modelsHint": "\u5355\u4EF7\u5355\u4F4D \xA5 / \u767E\u4E07 tokens\uFF1B\u4E0A\u4E0B\u6587\u662F\u5355\u6B21\u6700\u591A\u80FD\u5E26\u7684 token \u6570\u3002",
+  "modelsLoading": "\u6B63\u5728\u83B7\u53D6\u6A21\u578B\u4EF7\u76EE\u8868\u2026",
+  "modelsError": "\u6A21\u578B\u4EF7\u76EE\u8868\u83B7\u53D6\u5931\u8D25\uFF1A{error}",
+  "modelsEmpty": "\u516C\u53F8\u7F51\u5173\u6682\u672A\u516C\u5E03\u53EF\u7528\u6A21\u578B",
+  "modelsUpdated": "\u4EF7\u76EE\u66F4\u65B0\u4E8E {time}",
+  "modelName": "\u6A21\u578B",
+  "modelContext": "\u4E0A\u4E0B\u6587",
+  "modelInput": "\u8F93\u5165",
+  "modelOutput": "\u8F93\u51FA",
+  "modelCache": "\u7F13\u5B58\u8BFB",
+  "modelAbility": "\u80FD\u529B",
+  "abilityVision": "\u89C6\u89C9",
+  "abilityReasoning": "\u63A8\u7406"
 };
 var en = {
   "nav": "Company Quota",
@@ -302,21 +95,26 @@ var en = {
   "forecastLeft": "At the current {daily}/day, about {left} left at month end",
   "badgeEnd": "runs out",
   "badgeLeft": "left {left}",
-  "tooltip": "{date} \xB7 {tokens} tokens \xB7 {cost}"
+  "tooltip": "{date} \xB7 {tokens} tokens \xB7 {cost}",
+  "modelsTitle": "Available models",
+  "modelsHint": "Prices are CNY per million tokens; context is the most tokens one request can carry.",
+  "modelsLoading": "Loading the model price list\u2026",
+  "modelsError": "Failed to load the model price list: {error}",
+  "modelsEmpty": "The company gateway publishes no models yet",
+  "modelsUpdated": "Prices updated {time}",
+  "modelName": "Model",
+  "modelContext": "Context",
+  "modelInput": "Input",
+  "modelOutput": "Output",
+  "modelCache": "Cache read",
+  "modelAbility": "Ability",
+  "abilityVision": "Vision",
+  "abilityReasoning": "Reasoning"
 };
 
 // src/client/index.ts
-var inject = ["slots", "locale"];
-var SECTION_ORDER = 152;
+var inject = ["locale"];
 function apply(ctx) {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), "dsh-plugin-company-quota: dictionaries");
-  ctx.slots.inject("settings.section", () => ctx.slots.register({
-    name: "settings.section",
-    id: "company-quota",
-    order: SECTION_ORDER,
-    label: () => ctx.locale.bind(NS)("nav"),
-    locale: NS,
-    inject: () => ({})
-  }, CompanyQuotaSection));
 }
 return module.exports; } });

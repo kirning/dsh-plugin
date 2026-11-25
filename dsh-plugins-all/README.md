@@ -8,7 +8,7 @@
 | 行 id | 子插件包 | 目录 | 在 GUI 里的样子 |
 |---|---|---|---|
 | `ui-continue` | `dsh-plugin-continue` | `../dsh-plugin-continue` | 输入框左侧「继续」下拉 + 设置里的「常用指令」 |
-| `company-quota` | `dsh-plugin-company-quota` | `../dsh-quota` | 设置里的「公司额度」分区（额度日历 / 耗尽预测 / 可用模型价目表） |
+| `company-quota` | `dsh-plugin-company-quota` | `../dsh-quota` | 已并入「Token 日历」面板的「公司额度」页签（额度日历 / 耗尽预测 / 可用模型价目表） |
 | `easytier` | `dsh-easytier` | `../dsh-easytier` | 侧边栏「EasyTier」面板 + `easytier` agent 工具 |
 | `dsh-devops-tasks` | `dsh-devops-tasks` | `../dsh-devops-tasks` | 侧边栏「我的工作台」面板（会话管理 / Devops 管理） |
 | `token-calendar` | `dsh-token-calendar` | `../token-calendar` | 侧边栏「Token 日历」面板 + 对应 agent 工具 |

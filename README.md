@@ -6,7 +6,7 @@
 dsh-plugin/
 ├── dsh-easytier/         EasyTier 组网管理（侧边栏面板 + easytier 工具）
 ├── token-calendar/       Token 消耗日历（侧边栏面板 + token_calendar 工具）
-├── dsh-quota/            公司额度（设置分区：额度日历 + 耗尽预测；包名 dsh-plugin-company-quota）
+├── dsh-quota/            公司额度（已并入 Token 日历面板；额度日历 + 耗尽预测；包名 dsh-plugin-company-quota）
 └── dsh-plugin-continue/  输入框「继续」下拉 + 设置里的「常用指令」页
 ```
 
@@ -40,6 +40,6 @@ dsh plugin --profile web add D:\workspace\dsh-plugin\dsh-easytier
 | --- | --- |
 | [`dsh-easytier/`](dsh-easytier/README.md) | 自动发现本机运行的 EasyTier，列出组网终端，用 EasyTier 自身的端口转发 / 白名单 / 临时凭证 / 连接管理等功能操作它们，并可查看与编辑实例配置文件 |
 | [`token-calendar/`](token-calendar/README.md) | 读取本机 magpie 网关的请求流水，按 models.dev 价格表折算，渲染 token 用量与花费日历 |
-| [`dsh-quota/`](dsh-quota/README.md) | 设置面板里的「公司额度」分区：公司大模型的月度额度、逐日消费 / tokens 日历与额度耗尽预测；宿主半按 baseURL 识别公司路由并合成数据，`MIDEA_API_KEY` 不下发浏览器 |
+| [`dsh-quota/`](dsh-quota/README.md) | 「公司额度」已并入 Token 日历面板（Token 日历 → 「公司额度」页签）：公司大模型的月度额度、逐日消费 / tokens 日历与额度耗尽预测；宿主半按 baseURL 识别公司路由并合成数据，`MIDEA_API_KEY` 不下发浏览器 |
 | [`dsh-plugin-continue/`](dsh-plugin-continue/README.md) | 输入框左侧的「继续」下拉，与设置里的「常用指令」页共享同一份自定义指令，用于一键续写 / 沿用常用指令 |
 
