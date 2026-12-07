@@ -66,6 +66,30 @@ window.__ModuleLoader__.load({
       ".dt-stat[data-accent]{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-on-color)}",
       ".dt-stat[data-accent] .dt-statLabel,.dt-stat[data-accent] .dt-statHint{color:var(--dsw-alias-label-on-color);opacity:.86}",
       ".dt-stat[data-accent] .dt-statValue{font-size:26px;font-weight:800}",
+      ".dt-statAB{display:flex;align-items:baseline;gap:2px}",
+      ".dt-statA{font-size:14px;font-weight:600;opacity:.82}",
+      ".dt-statSlash{font-size:14px;opacity:.6}",
+      ".dt-statB{font-size:26px;font-weight:800}",
+      // The horizontal comparison block for me / previous / first.
+      ".dt-eff{display:flex;flex:none;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);min-width:0}",
+      ".dt-effHead{display:flex;align-items:baseline;gap:8px;min-width:0}",
+      ".dt-effTitle{font-size:12.5px;font-weight:700;color:var(--dsw-alias-label-primary);white-space:nowrap}",
+      ".dt-effMonth{font-size:11.5px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}",
+      ".dt-effRows{display:flex;flex-direction:column;gap:6px}",
+      ".dt-effRow{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(90px,2fr) minmax(150px,auto);gap:10px;align-items:center;min-width:0}",
+      ".dt-effName{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px}",
+      ".dt-effTag{flex:none;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;padding:0 6px;font-size:10.5px;line-height:1.7;color:var(--dsw-alias-label-secondary);white-space:nowrap}",
+      ".dt-effTag[data-kind=me]{border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-state-business-primary)}",
+      ".dt-effTag[data-kind=first]{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary)}",
+      ".dt-effPerson{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary)}",
+      ".dt-effRank{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}",
+      ".dt-effBar{height:10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);overflow:hidden;min-width:0}",
+      ".dt-effFill{display:block;height:100%;border-radius:999px;background:var(--dsw-alias-state-business-primary)}",
+      ".dt-effFill[data-kind=prev]{background:var(--dsw-alias-label-tertiary)}",
+      ".dt-effFill[data-kind=first]{background:var(--dsw-alias-state-success-primary)}",
+      ".dt-effValue{display:flex;gap:10px;justify-content:flex-end;font-size:11.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}",
+      ".dt-effValue strong{font-weight:700;color:var(--dsw-alias-label-primary)}",
+      "@media (max-width:560px){.dt-effRow{grid-template-columns:minmax(0,1fr) auto}.dt-effBar{grid-column:1/-1}.dt-effValue{justify-content:flex-start}}",
       ".dt-spacer{flex:1}",
       ".dt-input{background:var(--dsw-specific-input-major);border:1px solid var(--dsw-alias-border-l2);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13px;color:var(--dsw-alias-label-primary);outline:none;min-width:180px}",
       ".dt-input:focus{border-color:var(--dsw-alias-state-business-primary)}",
@@ -474,6 +498,19 @@ window.__ModuleLoader__.load({
       "pms.statsDone": "当月已完成",
       "pms.statsScope": "计划完成月：{month}",
       "pms.statsAllMonths": "全部月份",
+      "pms.abHint": "累计 / 当月",
+      "pms.pointsSource": "累计：团队效率分析当前用户的累计任务点数；当月：本插件按计划完成月统计",
+      "pms.effTitle": "效率横向对比",
+      "pms.effMe": "我",
+      "pms.effPrev": "上一名",
+      "pms.effFirst": "第一名",
+      "pms.effRank": "第 {n} 名",
+      "pms.effPoints": "点数 {n}",
+      "pms.effScore": "得分 {n}",
+      "pms.effLoading": "正在读取效率数据…",
+      "pms.effUnavailable": "效率数据暂不可用",
+      "pms.effRetry": "重试",
+      "pms.effFetched": "更新于 {time}",
       "pms.count": "共 {n} 条",
       "pms.truncated": "共 {total} 条，只显示前 {shown} 条。",
       "pms.fetchedAt": "更新于 {time}",
@@ -731,6 +768,19 @@ window.__ModuleLoader__.load({
       "pms.statsDone": "Done this month",
       "pms.statsScope": "Planned end month: {month}",
       "pms.statsAllMonths": "All months",
+      "pms.abHint": "cumulative / this month",
+      "pms.pointsSource": "Cumulative: the current user's task points on team-efficiency; this month: counted by planned end month here",
+      "pms.effTitle": "Efficiency comparison",
+      "pms.effMe": "Me",
+      "pms.effPrev": "Previous",
+      "pms.effFirst": "First",
+      "pms.effRank": "Rank {n}",
+      "pms.effPoints": "Points {n}",
+      "pms.effScore": "Score {n}",
+      "pms.effLoading": "Reading efficiency data…",
+      "pms.effUnavailable": "Efficiency data unavailable",
+      "pms.effRetry": "Retry",
+      "pms.effFetched": "Updated {time}",
       "pms.count": "{n} tasks",
       "pms.truncated": "{total} tasks, showing the first {shown}.",
       "pms.fetchedAt": "Updated {time}",
@@ -826,6 +876,12 @@ window.__ModuleLoader__.load({
       /** One PMS task's detail, including the description. */
       pmsTaskDetail(id) {
         return this.request("/pms-task-detail?id=" + encodeURIComponent(id));
+      }
+
+      /** The team-efficiency comparison for one month (null data on failure). */
+      pmsEfficiency(month, force) {
+        const query = "?month=" + encodeURIComponent(month) + (force === true ? "&force=1" : "");
+        return this.request("/pms-efficiency" + query);
       }
 
       /** Start one container by short id. */
@@ -3321,6 +3377,95 @@ window.__ModuleLoader__.load({
       };
     }
 
+    /**
+     * The team-efficiency comparison for one month. The host returns
+     * `{ data, error }`; a null data is a normal failure state, not a thrown
+     * error, so the card keeps its B value and the chart offers a retry.
+     */
+    function useEfficiency(api, month) {
+      const [state, setState] = react.useState({ loading: true, data: null, error: "" });
+      const [request, setRequest] = react.useState({ ticket: 0, force: false });
+      react.useEffect(() => {
+        let alive = true;
+        setState({ loading: true, data: null, error: "" });
+        api.pmsEfficiency(month, request.force).then((response) => {
+          if (!alive) return;
+          const data = response !== null && response !== undefined && response.data !== undefined ? response.data : null;
+          setState({
+            loading: false,
+            data,
+            error: data === null
+              ? (response !== null && response !== undefined && typeof response.error === "string" ? response.error : "unavailable")
+              : "",
+          });
+        }).catch((failure) => {
+          if (!alive) return;
+          setState({ loading: false, data: null, error: reasonOf(failure) });
+        });
+        return () => {
+          alive = false;
+        };
+      }, [api, month, request]);
+      return {
+        ...state,
+        retry() {
+          setRequest((prev) => ({ ticket: prev.ticket + 1, force: true }));
+        },
+      };
+    }
+
+    /** The horizontal comparison: me / previous rank / first rank. */
+    function EfficiencyComparison(props) {
+      const t = props.t;
+      const data = props.data;
+      const month = props.month;
+      const head = h("div", { className: "dt-effHead" },
+        h("span", { className: "dt-effTitle" }, t("pms.effTitle")),
+        h("span", { className: "dt-effMonth" }, month),
+        h("span", { className: "dt-spacer" }),
+        data !== null && typeof data.fetchedAt === "string" && data.fetchedAt !== ""
+          ? h("span", { className: "dt-effMonth" }, fill(t("pms.effFetched"), { time: pmsStamp(data.fetchedAt) }))
+          : null);
+
+      if (props.loading && data === null) {
+        return h("div", { className: "dt-eff" }, head, h("div", { className: "dt-muted" }, t("pms.effLoading")));
+      }
+      if (data === null) {
+        return h("div", { className: "dt-eff" }, head,
+          h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
+            h("span", { className: "dt-muted" }, t("pms.effUnavailable")),
+            h("button", { type: "button", className: "dt-btn", onClick: props.onRetry }, t("pms.effRetry"))));
+      }
+
+      const rows = [
+        { kind: "me", label: t("pms.effMe"), row: data.me },
+        { kind: "prev", label: t("pms.effPrev"), row: data.previous },
+        { kind: "first", label: t("pms.effFirst"), row: data.first },
+      ];
+      const max = Math.max(1, ...rows.map((entry) => (entry.row !== null && entry.row !== undefined && typeof entry.row.points === "number" ? entry.row.points : 0)));
+
+      return h("div", { className: "dt-eff" }, head,
+        h("div", { className: "dt-effRows" }, rows.map((entry) => {
+          const row = entry.row;
+          const points = row !== null && row !== undefined && typeof row.points === "number" ? row.points : null;
+          const score = row !== null && row !== undefined && typeof row.score === "number" ? row.score : null;
+          const width = points === null ? 0 : Math.max(0, Math.min(100, (points / max) * 100));
+          return h("div", { className: "dt-effRow", key: entry.kind },
+            h("div", { className: "dt-effName" },
+              h("span", { className: "dt-effTag", "data-kind": entry.kind }, entry.label),
+              h("span", { className: "dt-effPerson", title: row === null || row === undefined ? "" : row.name + (row.jobTitle === "" ? "" : " · " + row.jobTitle) },
+                row === null || row === undefined || row.name === "" ? "-" : row.name),
+              h("span", { className: "dt-effRank" }, row === null || row === undefined || row.rank === null || row.rank === undefined
+                ? "-"
+                : fill(t("pms.effRank"), { n: row.rank }))),
+            h("div", { className: "dt-effBar" },
+              h("div", { className: "dt-effFill", "data-kind": entry.kind, style: { width: width + "%" } })),
+            h("div", { className: "dt-effValue" },
+              h("span", null, fill(t("pms.effPoints"), { n: points === null ? "-" : pmsFormatNumber(points) })),
+              h("span", null, fill(t("pms.effScore"), { n: score === null ? "-" : pmsFormatNumber(score) }))));
+        })));
+    }
+
     /** The PMS progress cell: a percentage bar, or "-" when the field is empty. */
     function pmsProgressCell(value) {
       const number = Number.parseInt(String(value ?? ""), 10);
@@ -3461,6 +3606,8 @@ window.__ModuleLoader__.load({
       const [modalRow, setModalRow] = react.useState(null);
       const [toast, setToast] = react.useState("");
       const toastTimer = react.useRef(null);
+      const efficiencyMonth = month === "all" ? currentMonth() : month;
+      const eff = useEfficiency(props.api, efficiencyMonth);
 
       react.useEffect(() => () => {
         if (toastTimer.current !== null) clearTimeout(toastTimer.current);
@@ -3505,6 +3652,10 @@ window.__ModuleLoader__.load({
       const monthTotal = monthRows.length;
       const monthDone = monthRows.filter((row) => pmsDone(row.status)).length;
       const monthOpen = monthRows.filter((row) => pmsUnfinished(row.status)).length;
+      const cumulativePoints = eff.data !== null && eff.data.me !== null && eff.data.me !== undefined
+        && typeof eff.data.me.points === "number"
+        ? eff.data.me.points
+        : null;
 
       const copyCode = (code) => {
         copyText(code).then((ok) => {
@@ -3595,11 +3746,14 @@ window.__ModuleLoader__.load({
 
       return h(react.Fragment, null,
         h("div", { className: "dt-stats" },
-          h("div", { className: "dt-stat", "data-accent": "" },
+          h("div", { className: "dt-stat", "data-accent": "", title: t("pms.pointsSource") },
             h("span", { className: "dt-statLabel" }, t("pms.statsPoints")),
-            h("span", { className: "dt-statValue" }, pmsFormatNumber(monthPoints)),
-            h("span", { className: "dt-statHint", title: fill(t("pms.statsScope"), { month: monthLabel }) },
-              fill(t("pms.statsScope"), { month: monthLabel }))),
+            h("span", { className: "dt-statValue dt-statAB" },
+              h("span", { className: "dt-statA" }, cumulativePoints === null ? "-" : pmsFormatNumber(cumulativePoints)),
+              h("span", { className: "dt-statSlash" }, " / "),
+              h("span", { className: "dt-statB" }, pmsFormatNumber(monthPoints))),
+            h("span", { className: "dt-statHint", title: t("pms.pointsSource") },
+              t("pms.abHint") + " · " + fill(t("pms.statsScope"), { month: monthLabel }))),
           h("div", { className: "dt-stat" },
             h("span", { className: "dt-statLabel" }, t("pms.statsTotal")),
             h("span", { className: "dt-statValue" }, pmsFormatNumber(monthTotal))),
@@ -3609,6 +3763,14 @@ window.__ModuleLoader__.load({
           h("div", { className: "dt-stat" },
             h("span", { className: "dt-statLabel" }, t("pms.statsDone")),
             h("span", { className: "dt-statValue" }, pmsFormatNumber(monthDone)))),
+
+        h(EfficiencyComparison, {
+          t,
+          month: efficiencyMonth,
+          data: eff.data,
+          loading: eff.loading,
+          onRetry: eff.retry,
+        }),
 
         h("div", { className: "dt-toolbar" },
           h("label", { className: "dt-filter" }, t("pms.filterTitle"),

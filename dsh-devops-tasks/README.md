@@ -37,8 +37,10 @@
 
 - 列出**当前 PMS 账号作为责任人/创建人、近 90 天有变更**的任务，按更新时间倒序，最多 100 条
 - 列：任务编号、标题（下方带项目 · 计划节点）、任务点数、审核人、进度、状态、责任人、计划完成时间（逾期标红，已完结不标）、更新时间
-- **月度指标卡**：计划完成月 = 当前选中月的任务点数（主色强调）、任务总数、未完成数、已完成数；
+- **月度指标卡**：计划完成月 = 当前选中月的任务点数（主色强调，显示「累计 / 当月」A/B）、任务总数、未完成数、已完成数；
   基于全量已加载数据统计，不随标题/编号/状态筛选变化；无数据时显示 0
+- **效率横向对比**：我 / 我的上一名 / 第一名，横向条形对比累计任务点数并附效率得分与排名；
+  数据来自团队效率分析（`ep.meicloud.com`）的 `/api/rd/team-efficiency-analysis/query`，失败整块显示「效率数据暂不可用」+ 重试
 - **筛选**：标题模糊、编号模糊（支持 TSK 前缀）、计划完成月（默认当前月，另有「全部」）、状态；均为**当前已加载数据内**的前端过滤
 - **手动刷新**：进入页签不发请求，先读 `localStorage` 缓存（`dsh-devops-tasks:pms-cache`）并显示「更新于」；
   刷新时旧表格保持不动、按钮转圈，成功后替换，失败保留旧数据并给出错误与重试；无缓存时提示点击刷新
@@ -50,6 +52,7 @@
 数据来自 DevSecOps（`devsecops.midea.com`）的 MCP OpenApi 通道，也就是 DSH 里那个
 `devops-mcp-agile` MCP 服务；插件宿主半复用它配置里的 URL/PAT，PAT 不会进浏览器。
 PMS 侧复用本机 `midea-office-suite` 的 `pms_task.py`/`_pms_task.py` 登录态，同样只在宿主侧调用。
+效率分析侧复用 `midea-auth` 的 4A cookie jar，在宿主内完成 ep 的 SSO 交换；cookie 不写进前端、配置或日志。
 
 ## 结构
 
@@ -61,6 +64,7 @@ dsh-devops-tasks/
 ├── lib/devops.js       # 取数：三个桶的 scene、字段归一化、去重、排序、缓存
 ├── lib/containers.js   # wslc / podman 容器列表与启停（list/ps --all --format json + start/stop）
 ├── lib/pms.js          # PMS 只读查询（pms_task.py 的 _pms_task 客户端，双视图合并 + 单任务详情 + 45s 缓存）
+├── lib/efficiency.js   # 团队效率分析只读查询（midea-auth SSO → ep 会话 → 排名，20 分钟缓存）
 ├── lib/routes.js       # /health、/snapshot（stale-while-revalidate）、/item-*、/pms-tasks、/containers、/containers/{start,stop}
 ├── cordis.patch.yml    # 自动挂载行
 └── package.json
@@ -76,6 +80,7 @@ dsh-devops-tasks/
 | `GET /api/dsh-devops-tasks/item-log?id=&page=&size=` | 一条工作项的活动日志（`/agile-service/opera/list/{id}/1`，`size` 上限 100） |
 | `GET /api/dsh-devops-tasks/pms-tasks?force=1&status=` | 当前 PMS 账号近 90 天（责任人/创建人）的任务：`rows`（编号/标题/项目/计划节点/状态/责任人/审核人/任务点数/进度/计划起止/创建/更新时间）、`total`、`truncated`、`user`、`errors`、`fetchedAt`；宿主内存缓存 45s，`force=1` 跳过；`status` 可按状态下筛 |
 | `GET /api/dsh-devops-tasks/pms-task-detail?id=` | 一条 PMS 任务的详情：编号/标题/项目/计划节点/状态/责任人/审核人/任务点数/进度/计划起止/创建时间/`description`（PMS 的 HTML 描述原文，由浏览器转纯文本） |
+| `GET /api/dsh-devops-tasks/pms-efficiency?month=YYYY-MM&force=1` | 团队效率分析：`data.me/previous/first`（姓名、岗位、排名、累计任务点数 `points`、效率得分 `score`）、`fetchedAt`；宿主用 midea-auth cookie 完成 ep SSO 交换，缓存 20 分钟；失败时仍 200 但 `data:null`，附 `error` |
 | `GET /api/dsh-devops-tasks/containers?engine=wslc\|podman` | 所选容器工具的容器列表：`engine`、`containers`（`name/state/status/image/ports/created/createdText/networks/pod/id`）、`count`、`fetchedAt`；不带 `engine` 时用 `wslc` |
 | `POST /api/dsh-devops-tasks/containers/start` | 启动一个容器，体 `{"id":"<短 id 或名字>","engine":"wslc\|podman"}`；成功 `{id, engine, action, output, ranAt}`，失败 502 `{error}` |
 | `POST /api/dsh-devops-tasks/containers/stop` | 停止一个容器（优雅停止，宽限期由容器工具决定），其余同上 |

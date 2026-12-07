@@ -19,6 +19,9 @@
  *  - `pmsScriptsDir` / `pythonPath` / `pmsWindowDays` / `pmsLimit` / `pmsTimeoutMs`
  *    「公司任务管理 → PMS」页签的只读查询参数（默认复用
  *    `~/.agents/skills/midea-office-suite/scripts` 与 `python`，近 90 天、最多 100 条）。
+ *  - `epCookieFile` / `mideaAuthScript` / `efficiencyTimeoutMs`
+ *    「效率横向对比」的只读查询参数：默认读 `~/.midea/midea-auth/ep.cookies.txt`
+ *    （缺失时回退 pms）与 `~/.agents/skills/midea-auth/scripts/midea_auth.py`。
  *
  * @module dsh-devops-tasks
  */

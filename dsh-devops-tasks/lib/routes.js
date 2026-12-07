@@ -5,11 +5,12 @@
  * (whether the DevOps MCP endpoint could be found and reached), `/item-detail`
  * and `/item-log` (one work item's detail and activity log), `/pms-tasks` and
  * `/pms-task-detail` (the 「公司任务管理 → PMS」 tab and one task's detail,
- * read-only via the company PMS client), `/containers` (the podman containers
- * the 「容器管理」 tab lists) and `/containers/start` / `/containers/stop`
- * (that tab's two lifecycle buttons). The PANEL never talks to the DevOps
- * server itself — the PAT lives in the MCP URL and must stay in the host
- * process, so this is the only door.
+ * read-only via the company PMS client), `/pms-efficiency` (the same tab's
+ * team-efficiency comparison, read-only via the EP page), `/containers` (the
+ * podman containers the 「容器管理」 tab lists) and `/containers/start` /
+ * `/containers/stop` (that tab's two lifecycle buttons). The PANEL never talks
+ * to the DevOps server itself — the PAT lives in the MCP URL and must stay in
+ * the host process, so this is the only door.
  *
  * Every request is fenced to loopback plus same-origin browser markers: a
  * shared or LAN-exposed `dsh web` must not serve one person's task list to
@@ -22,6 +23,7 @@ import { McpHttpClient, debugLog, discoverEndpoint } from './mcp.js'
 import { DevopsService } from './devops.js'
 import { isContainerReference, listContainers, startContainer, stopContainer } from './containers.js'
 import { loadPmsTaskDetail, loadPmsTasks } from './pms.js'
+import { loadEfficiency } from './efficiency.js'
 
 /** Route prefix owned by this plugin. */
 export const API_PREFIX = '/api/dsh-devops-tasks'
@@ -86,7 +88,7 @@ export function maskEndpoint(url) {
 
 /**
  * Build the single prefix route plus its warm-up hook.
- * @param {{config?: {mcpServerName?: string, endpoint?: string, systemId?: string, orgId?: string, view?: string, pmsScriptsDir?: string, pythonPath?: string, pmsWindowDays?: number, pmsLimit?: number, pmsTimeoutMs?: number}}} deps - plugin config.
+ * @param {{config?: {mcpServerName?: string, endpoint?: string, systemId?: string, orgId?: string, view?: string, pmsScriptsDir?: string, pythonPath?: string, pmsWindowDays?: number, pmsLimit?: number, pmsTimeoutMs?: number, epCookieFile?: string, mideaAuthScript?: string, efficiencyTimeoutMs?: number}}} deps - plugin config.
  * @returns {{route: {kind: 'prefix', path: string, handler: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>}, warmup: () => void}} route and warm-up.
  */
 export function createRoutes(deps = {}) {
@@ -282,6 +284,27 @@ export function createRoutes(deps = {}) {
         })
       } catch (error) {
         writeJson(response, 502, { error: messageOf(error) })
+      }
+      return
+    }
+
+    if (route === '/pms-efficiency') {
+      // The team-efficiency page needs its own SSO exchange, so this is a
+      // separate host-side query with a 20-minute cache. A failure is a
+      // normal `{ data: null }` answer: the card shows "-" and the chart
+      // shows its own retry instead of breaking the PMS tab.
+      try {
+        const data = await loadEfficiency({
+          month: (url.searchParams.get('month') ?? '').trim(),
+          force: url.searchParams.get('force') === '1',
+          cookieFile: config.epCookieFile,
+          authScript: config.mideaAuthScript,
+          pythonPath: config.pythonPath,
+          timeoutMs: config.efficiencyTimeoutMs,
+        })
+        writeJson(response, 200, { data, error: null })
+      } catch (error) {
+        writeJson(response, 200, { data: null, error: messageOf(error) })
       }
       return
     }
