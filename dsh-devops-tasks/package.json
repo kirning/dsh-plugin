@@ -1,6 +1,6 @@
 {
   "name": "dsh-devops-tasks",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "private": true,
   "type": "module",
   "description": "My workbench for DSH Web: session cards, a company-task board with Devops and PMS tabs, and a wslc/podman container list with start/stop.",

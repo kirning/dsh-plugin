@@ -57,6 +57,15 @@ window.__ModuleLoader__.load({
       ".dt-tileHint{font-size:11.5px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
       ".dt-toolbar{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:8px}",
       ".dt-filter{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap}",
+      // PMS monthly metrics: four cards, the points card carries the accent.
+      ".dt-stats{display:grid;flex:none;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}",
+      ".dt-stat{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);min-width:0}",
+      ".dt-statLabel{font-size:12px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".dt-statValue{font-size:19px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}",
+      ".dt-statHint{font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".dt-stat[data-accent]{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-on-color)}",
+      ".dt-stat[data-accent] .dt-statLabel,.dt-stat[data-accent] .dt-statHint{color:var(--dsw-alias-label-on-color);opacity:.86}",
+      ".dt-stat[data-accent] .dt-statValue{font-size:26px;font-weight:800}",
       ".dt-spacer{flex:1}",
       ".dt-input{background:var(--dsw-specific-input-major);border:1px solid var(--dsw-alias-border-l2);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13px;color:var(--dsw-alias-label-primary);outline:none;min-width:180px}",
       ".dt-input:focus{border-color:var(--dsw-alias-state-business-primary)}",
@@ -459,6 +468,12 @@ window.__ModuleLoader__.load({
       "pms.noCache": "还没有加载过 PMS 数据，点击「刷新」加载。",
       "pms.error": "PMS 取数失败：{message}",
       "pms.retry": "重试",
+      "pms.statsPoints": "当月任务点数",
+      "pms.statsTotal": "当月任务总数",
+      "pms.statsOpen": "当月未完成",
+      "pms.statsDone": "当月已完成",
+      "pms.statsScope": "计划完成月：{month}",
+      "pms.statsAllMonths": "全部月份",
       "pms.count": "共 {n} 条",
       "pms.truncated": "共 {total} 条，只显示前 {shown} 条。",
       "pms.fetchedAt": "更新于 {time}",
@@ -481,7 +496,8 @@ window.__ModuleLoader__.load({
       "pms.description": "任务描述",
       "pms.detailLoading": "正在读取任务描述…",
       "pms.detailError": "任务描述读取失败：{message}",
-      "pms.noDescription": "没有任务描述。",
+      "pms.detailNotReady": "详情接口尚未生效，请重启 dsh web 后重试。",
+      "pms.noDescription": "暂无描述。",
       "pms.created": "创建时间",
     };
 
@@ -709,6 +725,12 @@ window.__ModuleLoader__.load({
       "pms.noCache": "PMS data has not been loaded yet. Click Refresh.",
       "pms.error": "PMS query failed: {message}",
       "pms.retry": "Retry",
+      "pms.statsPoints": "Task points this month",
+      "pms.statsTotal": "Tasks this month",
+      "pms.statsOpen": "Open this month",
+      "pms.statsDone": "Done this month",
+      "pms.statsScope": "Planned end month: {month}",
+      "pms.statsAllMonths": "All months",
       "pms.count": "{n} tasks",
       "pms.truncated": "{total} tasks, showing the first {shown}.",
       "pms.fetchedAt": "Updated {time}",
@@ -731,6 +753,7 @@ window.__ModuleLoader__.load({
       "pms.description": "Description",
       "pms.detailLoading": "Reading the description…",
       "pms.detailError": "Could not read the description: {message}",
+      "pms.detailNotReady": "The detail endpoint is not active yet. Restart dsh web and retry.",
       "pms.noDescription": "No description.",
       "pms.created": "Created",
     };
@@ -739,9 +762,10 @@ window.__ModuleLoader__.load({
     // #region api
     /** Error carrying the route's JSON error message. */
     class ApiError extends Error {
-      constructor(message) {
+      constructor(message, status) {
         super(message);
         this.name = "DevopsApiError";
+        this.status = status;
       }
     }
 
@@ -754,7 +778,10 @@ window.__ModuleLoader__.load({
         throw new ApiError("HTTP " + response.status + ": invalid JSON response");
       }
       if (!response.ok) {
-        throw new ApiError(typeof body === "object" && body !== null && typeof body.error === "string" ? body.error : "HTTP " + response.status);
+        throw new ApiError(
+          typeof body === "object" && body !== null && typeof body.error === "string" ? body.error : "HTTP " + response.status,
+          response.status,
+        );
       }
       return body;
     }
@@ -3182,9 +3209,32 @@ window.__ModuleLoader__.load({
         + " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
     }
 
-    /** Whether one PMS status word means the task is finished. */
+    /** Whether one PMS status word is terminal (used for chip/due colors). */
     function pmsFinished(status) {
-      return /完成|关闭|终止|取消|已解决/.test(String(status));
+      return /关闭|已完成|强制终止|已终止|已取消|废弃|已解决/.test(String(status));
+    }
+
+    /** Completed for the monthly metrics: 关闭 / 已完成 only. */
+    function pmsDone(status) {
+      return /关闭|已完成/.test(String(status));
+    }
+
+    /** Unfinished for the monthly metrics: not closed, done, cancelled, dropped or terminated. */
+    function pmsUnfinished(status) {
+      return !/关闭|已完成|已取消|废弃|强制终止|已终止/.test(String(status));
+    }
+
+    /** A PMS numeric field (points/rate) as a finite number, or 0. */
+    function pmsNumber(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : 0;
+    }
+
+    /** Integers/decimals with thousands separators. */
+    function pmsFormatNumber(value) {
+      const number = typeof value === "number" ? value : Number(value);
+      if (!Number.isFinite(number)) return "0";
+      return (Math.round(number * 100) / 100).toLocaleString("zh-CN");
     }
 
     /**
@@ -3303,12 +3353,14 @@ window.__ModuleLoader__.load({
       const api = props.api;
       const [detail, setDetail] = react.useState(null);
       const [error, setError] = react.useState("");
+      const [notReady, setNotReady] = react.useState(false);
       const [loading, setLoading] = react.useState(true);
 
       react.useEffect(() => {
         let alive = true;
         setLoading(true);
         setError("");
+        setNotReady(false);
         setDetail(null);
         api.pmsTaskDetail(row.id).then((data) => {
           if (!alive) return;
@@ -3316,7 +3368,11 @@ window.__ModuleLoader__.load({
           setLoading(false);
         }).catch((failure) => {
           if (!alive) return;
-          setError(reasonOf(failure));
+          const message = reasonOf(failure);
+          // The detail route only exists after the host is restarted; a 404
+          // here means "host still on the previous build", not "no description".
+          setNotReady(failure !== null && typeof failure === "object" && failure.status === 404);
+          setError(message);
           setLoading(false);
         });
         return () => {
@@ -3388,7 +3444,8 @@ window.__ModuleLoader__.load({
               loading
                 ? h("div", { className: "dt-muted" }, t("pms.detailLoading"))
                 : error !== ""
-                  ? h("div", { className: "dt-notice", "data-kind": "warn" }, fill(t("pms.detailError"), { message: error }))
+                  ? h("div", { className: "dt-notice", "data-kind": "warn" },
+                    notReady ? t("pms.detailNotReady") : fill(t("pms.detailError"), { message: error }))
                   : h("div", { className: "dt-groupValue", style: { whiteSpace: "pre-wrap" } },
                     description === "" ? t("pms.noDescription") : description)))));
     }
@@ -3439,6 +3496,15 @@ window.__ModuleLoader__.load({
       const who = user === null ? "" : String(user.trueName || user.loginName || "");
       const days = data !== null && typeof data.windowDays === "number" ? data.windowDays : 90;
       const stamp = data === null ? "" : pmsStamp(data.fetchedAt) || pmsLocalStamp(snap.savedAt);
+
+      // Monthly metrics use the plan-end month and every loaded row: the
+      // title/code/status filters deliberately do not move these numbers.
+      const monthRows = month === "all" ? rows : rows.filter((row) => monthOf(row.planEnd) === month);
+      const monthLabel = month === "all" ? t("pms.statsAllMonths") : month;
+      const monthPoints = monthRows.reduce((total, row) => total + pmsNumber(row.points), 0);
+      const monthTotal = monthRows.length;
+      const monthDone = monthRows.filter((row) => pmsDone(row.status)).length;
+      const monthOpen = monthRows.filter((row) => pmsUnfinished(row.status)).length;
 
       const copyCode = (code) => {
         copyText(code).then((ok) => {
@@ -3528,6 +3594,22 @@ window.__ModuleLoader__.load({
       ];
 
       return h(react.Fragment, null,
+        h("div", { className: "dt-stats" },
+          h("div", { className: "dt-stat", "data-accent": "" },
+            h("span", { className: "dt-statLabel" }, t("pms.statsPoints")),
+            h("span", { className: "dt-statValue" }, pmsFormatNumber(monthPoints)),
+            h("span", { className: "dt-statHint", title: fill(t("pms.statsScope"), { month: monthLabel }) },
+              fill(t("pms.statsScope"), { month: monthLabel }))),
+          h("div", { className: "dt-stat" },
+            h("span", { className: "dt-statLabel" }, t("pms.statsTotal")),
+            h("span", { className: "dt-statValue" }, pmsFormatNumber(monthTotal))),
+          h("div", { className: "dt-stat" },
+            h("span", { className: "dt-statLabel" }, t("pms.statsOpen")),
+            h("span", { className: "dt-statValue" }, pmsFormatNumber(monthOpen))),
+          h("div", { className: "dt-stat" },
+            h("span", { className: "dt-statLabel" }, t("pms.statsDone")),
+            h("span", { className: "dt-statValue" }, pmsFormatNumber(monthDone)))),
+
         h("div", { className: "dt-toolbar" },
           h("label", { className: "dt-filter" }, t("pms.filterTitle"),
             h("input", {
@@ -3616,14 +3698,14 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * 公司任务管理: the Devops board stays exactly as it was, the PMS tab is
-     * mounted on first activation and then only hidden, so switching back and
-     * forth never refetches either side.
+     * 公司任务管理: PMS is the default sub-tab, Devops keeps its original
+     * component and is only hidden while PMS is active, so switching between
+     * the two never refetches either side.
      */
     function CompanyTasksView(props) {
       const t = props.t;
-      const [sub, setSub] = react.useState("devops");
-      const [pmsMounted, setPmsMounted] = react.useState(false);
+      const [sub, setSub] = react.useState("pms");
+      const [pmsMounted, setPmsMounted] = react.useState(true);
       const select = (id) => {
         setSub(id);
         if (id === "pms") setPmsMounted(true);
@@ -3631,7 +3713,7 @@ window.__ModuleLoader__.load({
       return h(react.Fragment, null,
         h("div", { className: "dt-subtabs" },
           h("div", { className: "dt-seg", role: "tablist", "aria-label": t("tab.devops") },
-            [{ id: "devops", label: t("sub.devops") }, { id: "pms", label: t("sub.pms") }].map((entry) => h("button", {
+            [{ id: "pms", label: t("sub.pms") }, { id: "devops", label: t("sub.devops") }].map((entry) => h("button", {
               key: entry.id,
               type: "button",
               className: "dt-segBtn",
@@ -3656,8 +3738,8 @@ window.__ModuleLoader__.load({
       const t = props.t;
       const [tab, setTab] = react.useState("sessions");
       const tabs = [
-        { id: "sessions", label: t("tab.sessions") },
         { id: "devops", label: t("tab.devops") },
+        { id: "sessions", label: t("tab.sessions") },
         { id: "containers", label: t("tab.containers") },
       ];
       return h("div", { className: "dt-panel" },
