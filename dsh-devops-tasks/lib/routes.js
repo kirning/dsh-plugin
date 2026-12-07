@@ -3,11 +3,13 @@
  *
  * The endpoints: `/snapshot` (the three buckets plus their counts), `/health`
  * (whether the DevOps MCP endpoint could be found and reached), `/item-detail`
- * and `/item-log` (one work item's detail and activity log), `/containers`
- * (the podman containers the 「容器管理」 tab lists) and `/containers/start` /
- * `/containers/stop` (that tab's two lifecycle buttons). The PANEL never talks
- * to the DevOps server itself — the PAT lives in the MCP URL and must stay in
- * the host process, so this is the only door.
+ * and `/item-log` (one work item's detail and activity log), `/pms-tasks` and
+ * `/pms-task-detail` (the 「公司任务管理 → PMS」 tab and one task's detail,
+ * read-only via the company PMS client), `/containers` (the podman containers
+ * the 「容器管理」 tab lists) and `/containers/start` / `/containers/stop`
+ * (that tab's two lifecycle buttons). The PANEL never talks to the DevOps
+ * server itself — the PAT lives in the MCP URL and must stay in the host
+ * process, so this is the only door.
  *
  * Every request is fenced to loopback plus same-origin browser markers: a
  * shared or LAN-exposed `dsh web` must not serve one person's task list to
@@ -19,6 +21,7 @@
 import { McpHttpClient, debugLog, discoverEndpoint } from './mcp.js'
 import { DevopsService } from './devops.js'
 import { isContainerReference, listContainers, startContainer, stopContainer } from './containers.js'
+import { loadPmsTaskDetail, loadPmsTasks } from './pms.js'
 
 /** Route prefix owned by this plugin. */
 export const API_PREFIX = '/api/dsh-devops-tasks'
@@ -83,7 +86,7 @@ export function maskEndpoint(url) {
 
 /**
  * Build the single prefix route plus its warm-up hook.
- * @param {{config?: {mcpServerName?: string, endpoint?: string, systemId?: string, orgId?: string, view?: string}}} deps - plugin config.
+ * @param {{config?: {mcpServerName?: string, endpoint?: string, systemId?: string, orgId?: string, view?: string, pmsScriptsDir?: string, pythonPath?: string, pmsWindowDays?: number, pmsLimit?: number, pmsTimeoutMs?: number}}} deps - plugin config.
  * @returns {{route: {kind: 'prefix', path: string, handler: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>}, warmup: () => void}} route and warm-up.
  */
 export function createRoutes(deps = {}) {
@@ -250,6 +253,55 @@ export function createRoutes(deps = {}) {
         const size = Math.min(100, Math.max(1, Number(url.searchParams.get('size') ?? '50') || 50))
         const log = await service.itemLog(id, page, size)
         writeJson(response, 200, { ...log, page, size })
+      } catch (error) {
+        writeJson(response, 502, { error: messageOf(error) })
+      }
+      return
+    }
+
+    if (route === '/pms-tasks') {
+      // The PMS tab's only source. A read-only Python query runs in the host;
+      // the browser receives normalized rows and never a cookie or token.
+      try {
+        const status = (url.searchParams.get('status') ?? '').trim()
+        const snapshot = await loadPmsTasks({
+          force: url.searchParams.get('force') === '1',
+          scriptsDir: config.pmsScriptsDir,
+          pythonPath: config.pythonPath,
+          windowDays: config.pmsWindowDays,
+          limit: config.pmsLimit,
+          timeoutMs: config.pmsTimeoutMs,
+        })
+        const rows = status === '' || status === 'all'
+          ? snapshot.rows
+          : snapshot.rows.filter(row => row.status === status)
+        writeJson(response, 200, {
+          ...snapshot,
+          rows,
+          filteredByStatus: status === '' || status === 'all' ? null : status,
+        })
+      } catch (error) {
+        writeJson(response, 502, { error: messageOf(error) })
+      }
+      return
+    }
+
+    if (route === '/pms-task-detail') {
+      // One task's detail, including the description the list view omits.
+      const id = (url.searchParams.get('id') ?? '').trim()
+      if (!/^[A-Za-z0-9-]{8,80}$/.test(id)) {
+        writeJson(response, 400, { error: 'bad PMS task id' })
+        return
+      }
+      try {
+        const detail = await loadPmsTaskDetail({
+          id,
+          force: url.searchParams.get('force') === '1',
+          scriptsDir: config.pmsScriptsDir,
+          pythonPath: config.pythonPath,
+          timeoutMs: config.pmsTimeoutMs,
+        })
+        writeJson(response, 200, detail)
       } catch (error) {
         writeJson(response, 502, { error: messageOf(error) })
       }

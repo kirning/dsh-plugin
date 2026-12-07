@@ -40,6 +40,10 @@ window.__ModuleLoader__.load({
       ".dt-segBtn{background:none;border:none;border-radius:7px;padding:4px 12px;font-family:inherit;font-size:12.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap}",
       ".dt-segBtn:hover{color:var(--dsw-alias-label-primary)}",
       ".dt-segBtn[data-active]{background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-weight:600}",
+      // The Devops / PMS switch inside the 公司任务管理 tab.
+      ".dt-subtabs{display:flex;flex:none;align-items:center;gap:10px;min-width:0}",
+      ".dt-subtabs .dt-seg{border-radius:8px}",
+      ".dt-subHint{font-size:11.5px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}",
       ".dt-tiles{display:grid;flex:none;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}",
       ".dt-tile{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);cursor:pointer;text-align:left;font-family:inherit;color:inherit}",
       ".dt-tile:hover{background:var(--dsw-alias-interactive-bg-hover)}",
@@ -52,6 +56,7 @@ window.__ModuleLoader__.load({
       ".dt-tileValue{font-size:20px;font-weight:700;line-height:1.2}",
       ".dt-tileHint{font-size:11.5px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
       ".dt-toolbar{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:8px}",
+      ".dt-filter{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap}",
       ".dt-spacer{flex:1}",
       ".dt-input{background:var(--dsw-specific-input-major);border:1px solid var(--dsw-alias-border-l2);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13px;color:var(--dsw-alias-label-primary);outline:none;min-width:180px}",
       ".dt-input:focus{border-color:var(--dsw-alias-state-business-primary)}",
@@ -68,6 +73,13 @@ window.__ModuleLoader__.load({
       ".dt-table td{padding:7px 10px;border-bottom:1px solid var(--dsw-alias-separator-primary);vertical-align:middle}",
       ".dt-table tbody tr:last-child td{border-bottom:none}",
       ".dt-table tbody tr:hover td{background:var(--dsw-alias-interactive-bg-hover)}",
+      // PMS: the project/plan subtitle under a title, and the progress bar.
+      ".dt-cellSub{display:block;max-width:360px;font-size:11px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".dt-progress{display:inline-flex;align-items:center;gap:6px;min-width:78px}",
+      ".dt-progressTrack{display:inline-block;width:44px;height:6px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);overflow:hidden}",
+      ".dt-progressFill{display:block;height:100%;border-radius:999px;background:var(--dsw-alias-state-business-primary)}",
+      ".dt-progressFill[data-done]{background:var(--dsw-alias-state-success-primary)}",
+      ".dt-progressText{font-size:11.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}",
       ".dt-sortBtn{display:inline-flex;align-items:center;gap:4px;background:none;border:none;margin:0;padding:0;font:inherit;color:inherit;cursor:pointer}",
       ".dt-sortBtn:hover{color:var(--dsw-alias-label-primary)}",
       ".dt-sortBtn[data-active]{color:var(--dsw-alias-state-business-primary)}",
@@ -227,8 +239,11 @@ window.__ModuleLoader__.load({
       "panel.title": "我的工作台",
       "panel.back": "返回对话",
       "tab.sessions": "会话管理",
-      "tab.devops": "Devops 管理",
+      "tab.devops": "公司任务管理",
       "tab.containers": "容器管理",
+      "sub.devops": "Devops",
+      "sub.pms": "PMS",
+      "sub.hint": "Devops：我的工作项；PMS：近 90 天我负责或创建的任务",
       "common.loading": "加载中…",
       "common.refresh": "刷新",
       "common.search": "搜索编号或标题",
@@ -258,6 +273,12 @@ window.__ModuleLoader__.load({
       "col.devOwner": "开发负责人",
       "col.testOwner": "测试负责人",
       "col.owner": "责任人",
+      "col.auditor": "审核人",
+      "col.progress": "进度",
+      "col.project": "所属项目",
+      "col.planNode": "计划节点",
+      "col.planEnd": "计划完成时间",
+      "col.updated": "更新时间",
       "col.resize": "拖动调整列宽，双击恢复默认",
       "col.openModal": "查看详细信息与活动日志",
       "empty.todo": "没有待办事项。",
@@ -431,6 +452,37 @@ window.__ModuleLoader__.load({
       "col.ports": "端口",
       "col.created": "创建时间",
       "col.actions": "操作",
+      // PMS tab.
+      "pms.loading": "正在读取 PMS…",
+      "pms.empty": "近 {days} 天没有你负责或创建的 PMS 任务。",
+      "pms.emptyFilter": "当前筛选下没有任务。",
+      "pms.noCache": "还没有加载过 PMS 数据，点击「刷新」加载。",
+      "pms.error": "PMS 取数失败：{message}",
+      "pms.retry": "重试",
+      "pms.count": "共 {n} 条",
+      "pms.truncated": "共 {total} 条，只显示前 {shown} 条。",
+      "pms.fetchedAt": "更新于 {time}",
+      "pms.user": "当前账号：{name}",
+      "pms.refreshing": "正在更新…",
+      "pms.filterTitle": "标题",
+      "pms.filterTitlePlaceholder": "搜索标题",
+      "pms.filterCode": "编号",
+      "pms.filterCodePlaceholder": "编号，支持 TSK 前缀",
+      "pms.filterMonth": "计划完成月",
+      "pms.filterMonthAll": "全部",
+      "pms.filterStatus": "状态",
+      "pms.filterAll": "全部状态",
+      "pms.dataOnly": "以上筛选作用于当前已加载的数据（近 {days} 天）",
+      "pms.partial": "部分数据读取失败：{message}",
+      "pms.planMissing": "未关联计划",
+      "pms.openDetail": "查看任务详情",
+      "pms.copyCode": "复制编号",
+      "pms.copied": "已复制编号",
+      "pms.description": "任务描述",
+      "pms.detailLoading": "正在读取任务描述…",
+      "pms.detailError": "任务描述读取失败：{message}",
+      "pms.noDescription": "没有任务描述。",
+      "pms.created": "创建时间",
     };
 
     const en = {
@@ -438,8 +490,11 @@ window.__ModuleLoader__.load({
       "panel.title": "My Workspace",
       "panel.back": "Back to chat",
       "tab.sessions": "Sessions",
-      "tab.devops": "Devops",
+      "tab.devops": "Company tasks",
       "tab.containers": "Containers",
+      "sub.devops": "Devops",
+      "sub.pms": "PMS",
+      "sub.hint": "Devops: my work items; PMS: my tasks from the last 90 days",
       "common.loading": "Loading…",
       "common.refresh": "Refresh",
       "common.search": "Search id or title",
@@ -469,6 +524,12 @@ window.__ModuleLoader__.load({
       "col.devOwner": "Dev owner",
       "col.testOwner": "Test owner",
       "col.owner": "Owner",
+      "col.auditor": "Auditor",
+      "col.progress": "Progress",
+      "col.project": "Project",
+      "col.planNode": "Plan node",
+      "col.planEnd": "Planned end",
+      "col.updated": "Updated",
       "col.resize": "Drag to resize this column; double-click to reset",
       "col.openModal": "Open details and activity log",
       "empty.todo": "Nothing on your plate.",
@@ -641,6 +702,37 @@ window.__ModuleLoader__.load({
       "col.ports": "Ports",
       "col.created": "Created",
       "col.actions": "Actions",
+      // PMS tab.
+      "pms.loading": "Reading from PMS…",
+      "pms.empty": "No PMS task you own or created in the last {days} days.",
+      "pms.emptyFilter": "No task matches the current filters.",
+      "pms.noCache": "PMS data has not been loaded yet. Click Refresh.",
+      "pms.error": "PMS query failed: {message}",
+      "pms.retry": "Retry",
+      "pms.count": "{n} tasks",
+      "pms.truncated": "{total} tasks, showing the first {shown}.",
+      "pms.fetchedAt": "Updated {time}",
+      "pms.user": "Signed in as {name}",
+      "pms.refreshing": "Updating…",
+      "pms.filterTitle": "Title",
+      "pms.filterTitlePlaceholder": "Search title",
+      "pms.filterCode": "ID",
+      "pms.filterCodePlaceholder": "ID, TSK prefix supported",
+      "pms.filterMonth": "Planned end month",
+      "pms.filterMonthAll": "All",
+      "pms.filterStatus": "Status",
+      "pms.filterAll": "All statuses",
+      "pms.dataOnly": "Filters apply to the loaded data (last {days} days)",
+      "pms.partial": "Some data could not be loaded: {message}",
+      "pms.planMissing": "No plan node",
+      "pms.openDetail": "View task details",
+      "pms.copyCode": "Copy ID",
+      "pms.copied": "ID copied",
+      "pms.description": "Description",
+      "pms.detailLoading": "Reading the description…",
+      "pms.detailError": "Could not read the description: {message}",
+      "pms.noDescription": "No description.",
+      "pms.created": "Created",
     };
     // #endregion
 
@@ -697,6 +789,16 @@ window.__ModuleLoader__.load({
       /** The local containers the 容器管理 tab lists, for one engine. */
       containers(engine) {
         return this.request("/containers" + (typeof engine === "string" && engine !== "" ? "?engine=" + encodeURIComponent(engine) : ""));
+      }
+
+      /** The PMS tasks of the current user; `force` bypasses the host cache. */
+      pmsTasks(force) {
+        return this.request("/pms-tasks" + (force === true ? "?force=1" : ""));
+      }
+
+      /** One PMS task's detail, including the description. */
+      pmsTaskDetail(id) {
+        return this.request("/pms-task-detail?id=" + encodeURIComponent(id));
       }
 
       /** Start one container by short id. */
@@ -3063,6 +3165,492 @@ window.__ModuleLoader__.load({
               columns.map((column) => h("td", { key: column.key }, column.render(row)))))))));
     }
 
+    /** `YYYY-MM-DD HH:mm` for a PMS timestamp, or the date part. */
+    function pmsStamp(value) {
+      if (typeof value !== "string" || value === "") return "";
+      const hit = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(value.trim());
+      if (hit === null) return dayOf(value);
+      return hit[1] + "-" + hit[2] + "-" + hit[3] + " " + hit[4] + ":" + hit[5];
+    }
+
+    /** `YYYY-MM-DD HH:mm` for a local epoch, used when only savedAt exists. */
+    function pmsLocalStamp(ms) {
+      if (typeof ms !== "number" || ms <= 0) return "";
+      const date = new Date(ms);
+      const pad = (value) => String(value).padStart(2, "0");
+      return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate())
+        + " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
+    }
+
+    /** Whether one PMS status word means the task is finished. */
+    function pmsFinished(status) {
+      return /完成|关闭|终止|取消|已解决/.test(String(status));
+    }
+
+    /**
+     * The PMS detail page the platform itself links to: the SPA builds
+     * `/flowTab/<planEntityType>/<planId>/li_task?...taskId=<taskId>` and
+     * `entityTypeMap.plan.type` is `PLN` (verified in the PMS bundle). A row
+     * without a plan id cannot produce that link, so it falls back to copying
+     * the code instead of inventing a URL.
+     */
+    function pmsTaskUrl(row) {
+      if (row === null || typeof row !== "object") return "";
+      const id = typeof row.id === "string" ? row.id : "";
+      const planId = typeof row.planNodeId === "string" ? row.planNodeId : "";
+      if (id === "" || planId === "") return "";
+      return "https://pms-pub.meicloud.com/flowTab/PLN/" + encodeURIComponent(planId)
+        + "/li_task?currentTab=documentTab&taskId=" + encodeURIComponent(id);
+    }
+
+    /** PMS rows cached in the browser so opening the tab makes no request. */
+    const PMS_CACHE_KEY = "dsh-devops-tasks:pms-cache";
+
+    /** Read the last successful PMS snapshot, or null. */
+    function loadPmsCache() {
+      try {
+        const raw = window.localStorage.getItem(PMS_CACHE_KEY);
+        if (raw === null) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed === null || typeof parsed !== "object") return null;
+        const data = parsed.data;
+        if (data === null || typeof data !== "object" || !Array.isArray(data.rows)) return null;
+        return {
+          data,
+          savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : 0,
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    /** Persist one successful PMS snapshot; a full storage only loses the cache. */
+    function savePmsCache(data) {
+      try {
+        window.localStorage.setItem(PMS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+      } catch {
+        /* keep the in-memory copy */
+      }
+    }
+
+    /**
+     * The PMS tab's store: it never fetches on mount. A cached snapshot is
+     * rendered immediately; only an explicit refresh asks the host. The old
+     * table stays on screen while a refresh is in flight, and a failed refresh
+     * keeps the old rows with a readable error.
+     */
+    function usePmsStore(api) {
+      const [state, setState] = react.useState(() => {
+        const cached = loadPmsCache();
+        return cached === null
+          ? { data: null, loading: false, error: "", savedAt: 0 }
+          : { data: cached.data, loading: false, error: "", savedAt: cached.savedAt };
+      });
+      const [ticket, setTicket] = react.useState(0);
+      react.useEffect(() => {
+        if (ticket === 0) return undefined;
+        let alive = true;
+        setState((prev) => ({ ...prev, loading: true, error: "" }));
+        api.pmsTasks(true).then((data) => {
+          if (!alive) return;
+          savePmsCache(data);
+          setState({ data, loading: false, error: "", savedAt: Date.now() });
+        }).catch((error) => {
+          if (!alive) return;
+          setState((prev) => ({ ...prev, loading: false, error: reasonOf(error) }));
+        });
+        return () => {
+          alive = false;
+        };
+      }, [api, ticket]);
+      return {
+        ...state,
+        refresh() {
+          setTicket((value) => value + 1);
+        },
+      };
+    }
+
+    /** The PMS progress cell: a percentage bar, or "-" when the field is empty. */
+    function pmsProgressCell(value) {
+      const number = Number.parseInt(String(value ?? ""), 10);
+      if (!Number.isFinite(number)) return h("span", { className: "dt-muted" }, "-");
+      const percent = Math.max(0, Math.min(100, number));
+      return h("span", { className: "dt-progress", title: percent + "%" },
+        h("span", { className: "dt-progressTrack" },
+          h("span", { className: "dt-progressFill", "data-done": percent >= 100 ? "" : undefined, style: { width: percent + "%" } })),
+        h("span", { className: "dt-progressText" }, percent + "%"));
+    }
+
+    /** Plain text from PMS's HTML description; DOMParser never runs scripts. */
+    function textOfHtml(html) {
+      if (typeof html !== "string" || html === "") return "";
+      try {
+        const spaced = html
+          .replace(/<br\s*\/?>/gi, "\n")
+          .replace(/<\/(p|div|h[1-6]|li|tr|ul|ol)>/gi, "$&\n");
+        const doc = new DOMParser().parseFromString(spaced, "text/html");
+        return (doc.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
+      } catch {
+        return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      }
+    }
+
+    /** One PMS task's detail dialog; the list row paints first, description follows. */
+    function PmsTaskModal(props) {
+      const t = props.t;
+      const row = props.row;
+      const api = props.api;
+      const [detail, setDetail] = react.useState(null);
+      const [error, setError] = react.useState("");
+      const [loading, setLoading] = react.useState(true);
+
+      react.useEffect(() => {
+        let alive = true;
+        setLoading(true);
+        setError("");
+        setDetail(null);
+        api.pmsTaskDetail(row.id).then((data) => {
+          if (!alive) return;
+          setDetail(data);
+          setLoading(false);
+        }).catch((failure) => {
+          if (!alive) return;
+          setError(reasonOf(failure));
+          setLoading(false);
+        });
+        return () => {
+          alive = false;
+        };
+      }, [api, row.id]);
+
+      react.useEffect(() => {
+        const onKey = (event) => {
+          if (event.key === "Escape") props.onClose();
+        };
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+      }, [props.onClose]);
+
+      const merged = { ...row };
+      if (detail !== null && typeof detail === "object") {
+        for (const [key, value] of Object.entries(detail)) {
+          const current = merged[key];
+          if (current === undefined || current === null || current === "") merged[key] = value;
+        }
+      }
+      const description = detail === null ? "" : textOfHtml(detail.description);
+      const progress = String(merged.progress ?? "");
+      const fields = [
+        [t("col.id"), merged.code],
+        [t("col.title"), merged.title],
+        [t("col.project"), merged.project],
+        [t("col.planNode"), merged.planNode === "" ? t("pms.planMissing") : merged.planNode],
+        [t("col.status"), merged.status],
+        [t("col.owner"), merged.owner],
+        [t("col.auditor"), merged.auditor],
+        [t("col.points"), merged.points],
+        [t("col.progress"), progress === "" ? "" : progress + "%"],
+        [t("col.planEnd"), merged.planEnd],
+        [t("pms.created"), pmsStamp(merged.createdAt)],
+        [t("col.updated"), pmsStamp(merged.updatedAt)],
+      ];
+      const url = pmsTaskUrl(merged);
+
+      return h("div", {
+        className: "dt-modalMask",
+        onClick: (event) => {
+          if (event.target === event.currentTarget) props.onClose();
+        },
+      },
+        h("div", { className: "dt-modal", role: "dialog", "aria-modal": "true", "aria-label": merged.title },
+          h("div", { className: "dt-modalHead" },
+            url === ""
+              ? h("span", { className: "dt-modalId dt-mono" }, merged.code || "-")
+              : h("a", {
+                className: "dt-modalId dt-mono dt-idBtn",
+                href: url,
+                target: "_blank",
+                rel: "noreferrer noopener",
+                title: t("pms.openDetail"),
+              }, merged.code || "-"),
+            h("h3", { className: "dt-modalTitle", title: merged.title }, merged.title || t("common.none")),
+            h("span", { className: "dt-spacer" }),
+            h("button", { type: "button", className: "dt-btn", onClick: props.onClose }, t("modal.close"))),
+          h("div", { className: "dt-modalBody" },
+            h("div", { className: "dt-group" },
+              h("div", { className: "dt-groupTitle" }, t("modal.detail")),
+              fields.map(([label, value]) => h("div", { className: "dt-groupRow", key: label },
+                h("span", { className: "dt-groupName" }, label),
+                h("span", { className: "dt-groupValue" }, value === "" || value === undefined || value === null ? "-" : value)))),
+            h("div", { className: "dt-group" },
+              h("div", { className: "dt-groupTitle" }, t("pms.description")),
+              loading
+                ? h("div", { className: "dt-muted" }, t("pms.detailLoading"))
+                : error !== ""
+                  ? h("div", { className: "dt-notice", "data-kind": "warn" }, fill(t("pms.detailError"), { message: error }))
+                  : h("div", { className: "dt-groupValue", style: { whiteSpace: "pre-wrap" } },
+                    description === "" ? t("pms.noDescription") : description)))));
+    }
+
+    /** The PMS tab: cached rows, client-side filters and a manual refresh. */
+    function PmsView(props) {
+      const t = props.t;
+      const snap = usePmsStore(props.api);
+      const [titleNeedle, setTitleNeedle] = react.useState("");
+      const [codeNeedle, setCodeNeedle] = react.useState("");
+      const [month, setMonth] = react.useState(() => currentMonth());
+      const [status, setStatus] = react.useState("");
+      const [modalRow, setModalRow] = react.useState(null);
+      const [toast, setToast] = react.useState("");
+      const toastTimer = react.useRef(null);
+
+      react.useEffect(() => () => {
+        if (toastTimer.current !== null) clearTimeout(toastTimer.current);
+      }, []);
+
+      const data = snap.data;
+      const rows = data !== null && Array.isArray(data.rows) ? data.rows : [];
+      const statuses = Array.from(new Set(rows
+        .map((row) => (typeof row.status === "string" ? row.status : ""))
+        .filter((value) => value !== "")))
+        .sort((left, right) => left.localeCompare(right, "zh-Hans-CN"));
+      const months = Array.from(new Set(rows
+        .map((row) => monthOf(row.planEnd))
+        .filter((value) => value !== "")
+        .concat(currentMonth(), month === "all" ? [] : [month])))
+        .sort((left, right) => (left < right ? 1 : left > right ? -1 : 0));
+
+      const titleValue = titleNeedle.trim().toLowerCase();
+      const codeValue = codeNeedle.trim().toLowerCase();
+      const visible = rows.filter((row) => {
+        if (titleValue !== "" && !String(row.title).toLowerCase().includes(titleValue)) return false;
+        if (codeValue !== "" && !String(row.code).toLowerCase().includes(codeValue)) return false;
+        // Empty plan dates are only visible under the explicit "all" choice.
+        if (month !== "all") {
+          const planMonth = monthOf(row.planEnd);
+          if (planMonth === "" || planMonth !== month) return false;
+        }
+        if (status !== "" && row.status !== status) return false;
+        return true;
+      });
+
+      const user = data !== null && data.user !== null && typeof data.user === "object" ? data.user : null;
+      const who = user === null ? "" : String(user.trueName || user.loginName || "");
+      const days = data !== null && typeof data.windowDays === "number" ? data.windowDays : 90;
+      const stamp = data === null ? "" : pmsStamp(data.fetchedAt) || pmsLocalStamp(snap.savedAt);
+
+      const copyCode = (code) => {
+        copyText(code).then((ok) => {
+          if (!ok) return;
+          setToast(t("pms.copied"));
+          if (toastTimer.current !== null) clearTimeout(toastTimer.current);
+          toastTimer.current = setTimeout(() => setToast(""), 1800);
+        });
+      };
+
+      const columns = [
+        {
+          key: "code",
+          label: t("col.id"),
+          render: (row) => {
+            const url = pmsTaskUrl(row);
+            if (url === "") {
+              return h("button", {
+                type: "button",
+                className: "dt-idBtn",
+                title: t("pms.copyCode"),
+                onClick: () => copyCode(row.code),
+              }, row.code === "" ? "-" : row.code);
+            }
+            return h("a", {
+              className: "dt-idBtn",
+              href: url,
+              target: "_blank",
+              rel: "noreferrer noopener",
+              title: t("pms.openDetail"),
+            }, row.code);
+          },
+        },
+        {
+          key: "title",
+          label: t("col.title"),
+          render: (row) => {
+            const sub = [row.project, row.planNode === "" ? "" : row.planNode].filter((value) => typeof value === "string" && value !== "").join(" · ");
+            return h("button", {
+              type: "button",
+              className: "dt-titleBtn",
+              title: t("pms.openDetail"),
+              onClick: () => setModalRow(row),
+            },
+              h("span", null, row.title),
+              sub === "" ? null : h("span", { className: "dt-cellSub" }, sub));
+          },
+        },
+        {
+          key: "points",
+          label: t("col.points"),
+          render: (row) => (row.points === "" || row.points === undefined || row.points === null
+            ? h("span", { className: "dt-muted" }, "-")
+            : h("span", { className: "dt-num" }, String(row.points))),
+        },
+        { key: "auditor", label: t("col.auditor"), render: (row) => personCell(row.auditor) },
+        { key: "progress", label: t("col.progress"), render: (row) => pmsProgressCell(row.progress) },
+        {
+          key: "status",
+          label: t("col.status"),
+          render: (row) => chip(row.status, pmsFinished(row.status) ? "done" : (/进行中/.test(row.status) ? "doing" : undefined)),
+        },
+        { key: "owner", label: t("col.owner"), render: (row) => personCell(row.owner) },
+        {
+          key: "planEnd",
+          label: t("col.planEnd"),
+          render: (row) => {
+            const day = dayOf(row.planEnd);
+            if (day === "") return h("span", { className: "dt-muted" }, "-");
+            return h("span", {
+              className: "dt-mono",
+              style: !pmsFinished(row.status) && isOverdue(row.planEnd)
+                ? { color: "var(--dsw-alias-state-error-primary)" }
+                : undefined,
+              title: row.planEnd,
+            }, day);
+          },
+        },
+        {
+          key: "updated",
+          label: t("col.updated"),
+          render: (row) => {
+            const value = pmsStamp(row.updatedAt);
+            return h("span", { className: "dt-mono", title: row.updatedAt }, value === "" ? "-" : value);
+          },
+        },
+      ];
+
+      return h(react.Fragment, null,
+        h("div", { className: "dt-toolbar" },
+          h("label", { className: "dt-filter" }, t("pms.filterTitle"),
+            h("input", {
+              className: "dt-input",
+              type: "search",
+              value: titleNeedle,
+              placeholder: t("pms.filterTitlePlaceholder"),
+              "aria-label": t("pms.filterTitle"),
+              style: { minWidth: "140px", width: "150px" },
+              onChange: (event) => setTitleNeedle(event.target.value),
+            })),
+          h("label", { className: "dt-filter" }, t("pms.filterCode"),
+            h("input", {
+              className: "dt-input",
+              type: "search",
+              value: codeNeedle,
+              placeholder: t("pms.filterCodePlaceholder"),
+              "aria-label": t("pms.filterCode"),
+              style: { minWidth: "150px", width: "160px" },
+              onChange: (event) => setCodeNeedle(event.target.value),
+            })),
+          h("label", { className: "dt-filter" }, t("pms.filterMonth"),
+            h("select", {
+              className: "dt-select",
+              value: month,
+              "aria-label": t("pms.filterMonth"),
+              title: t("pms.filterMonth"),
+              onChange: (event) => setMonth(event.target.value),
+            }, [["all", t("pms.filterMonthAll")]].concat(months.map((value) => [value, value])).map(([value, label]) => h("option", { key: value, value }, label)))),
+          h("label", { className: "dt-filter" }, t("pms.filterStatus"),
+            h("select", {
+              className: "dt-select",
+              value: status,
+              "aria-label": t("pms.filterStatus"),
+              title: t("pms.filterStatus"),
+              onChange: (event) => setStatus(event.target.value),
+            }, [["", t("pms.filterAll")]].concat(statuses.map((value) => [value, value])).map(([value, label]) => h("option", { key: value === "" ? "__all" : value, value }, label)))),
+          h("span", { className: "dt-spacer" }),
+          who === "" ? null : h("span", { className: "dt-muted", style: { fontSize: "11.5px" } }, fill(t("pms.user"), { name: who })),
+          data === null ? null : h("span", { className: "dt-muted", style: { fontSize: "11.5px" } }, fill(t("pms.count"), { n: visible.length })),
+          stamp === "" ? null : h("span", { className: "dt-muted", style: { fontSize: "11.5px" } }, fill(t("pms.fetchedAt"), { time: stamp })),
+          snap.loading ? h("span", { className: "dt-muted", style: { fontSize: "11.5px" } }, t("pms.refreshing")) : null,
+          snap.loading ? h("span", { className: "dt-spinner", role: "status", "aria-label": t("pms.refreshing") }) : null,
+          h("button", { type: "button", className: "dt-btn", disabled: snap.loading, onClick: snap.refresh }, t("common.refresh"))),
+
+        h("div", { className: "dt-subHint" }, fill(t("pms.dataOnly"), { days })),
+
+        data !== null && Array.isArray(data.errors) && data.errors.length > 0
+          ? notice("warn", fill(t("pms.partial"), { message: data.errors.join("；") }))
+          : null,
+
+        snap.error !== ""
+          ? h("div", { className: "dt-empty" },
+            h("div", null, fill(t("pms.error"), { message: snap.error })),
+            h("div", { style: { marginTop: "8px" } },
+              h("button", { type: "button", className: "dt-btn", onClick: snap.refresh }, t("pms.retry"))))
+          : null,
+
+        data === null && snap.loading ? h("div", { className: "dt-empty" }, t("pms.loading")) : null,
+        data === null && !snap.loading && snap.error === "" ? h("div", { className: "dt-empty" }, t("pms.noCache")) : null,
+        data !== null && snap.error === "" && visible.length === 0
+          ? h("div", { className: "dt-empty" }, rows.length === 0 ? fill(t("pms.empty"), { days }) : t("pms.emptyFilter"))
+          : null,
+
+        visible.length === 0 && data === null ? null : h("div", { className: "dt-body" },
+          visible.length === 0 ? null : h("div", { className: "dt-tableWrap" },
+            h("table", { className: "dt-table" },
+              h("thead", null, h("tr", null, columns.map((column) => h("th", { key: column.key }, column.label)))),
+              h("tbody", null, visible.map((row) => h("tr", { key: row.id === "" ? row.code + row.title : row.id },
+                columns.map((column) => h("td", { key: column.key }, column.render(row)))))))),
+
+          data === null ? null : h("div", { className: "dt-footer", style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
+            h("span", null, data.truncated === true
+              ? fill(t("pms.truncated"), { total: data.total, shown: rows.length })
+              : fill(t("pms.count"), { n: data.total })))),
+
+        modalRow === null ? null : h(PmsTaskModal, {
+          key: "pms-modal",
+          t,
+          api: props.api,
+          row: modalRow,
+          onClose: () => setModalRow(null),
+        }),
+
+        toast === "" ? null : h("div", { className: "dt-toast", "data-kind": "ok" }, toast));
+    }
+
+    /**
+     * 公司任务管理: the Devops board stays exactly as it was, the PMS tab is
+     * mounted on first activation and then only hidden, so switching back and
+     * forth never refetches either side.
+     */
+    function CompanyTasksView(props) {
+      const t = props.t;
+      const [sub, setSub] = react.useState("devops");
+      const [pmsMounted, setPmsMounted] = react.useState(false);
+      const select = (id) => {
+        setSub(id);
+        if (id === "pms") setPmsMounted(true);
+      };
+      return h(react.Fragment, null,
+        h("div", { className: "dt-subtabs" },
+          h("div", { className: "dt-seg", role: "tablist", "aria-label": t("tab.devops") },
+            [{ id: "devops", label: t("sub.devops") }, { id: "pms", label: t("sub.pms") }].map((entry) => h("button", {
+              key: entry.id,
+              type: "button",
+              className: "dt-segBtn",
+              role: "tab",
+              "data-active": sub === entry.id ? "" : undefined,
+              "aria-selected": sub === entry.id ? "true" : "false",
+              onClick: () => select(entry.id),
+            }, entry.label))),
+          h("span", { className: "dt-subHint" }, t("sub.hint"))),
+        // `display: contents` keeps the Devops board's own flex children as
+        // direct children of the panel, so its layout is untouched.
+        h("div", { style: { display: sub === "devops" ? "contents" : "none" } },
+          h(DevopsView, { t, api: props.api })),
+        pmsMounted
+          ? h("div", { style: { display: sub === "pms" ? "contents" : "none" } },
+            h(PmsView, { t, api: props.api }))
+          : null);
+    }
+
     /** The panel root: header plus the tabs. */
     function Panel(props) {
       const t = props.t;
@@ -3096,7 +3684,7 @@ window.__ModuleLoader__.load({
           })
           : (tab === "containers"
             ? h(ContainersView, { t, api: props.api })
-            : h(DevopsView, { t, api: props.api })));
+            : h(CompanyTasksView, { t, api: props.api })));
     }
 
     /** Register the sidebar entry and the panel it opens. */

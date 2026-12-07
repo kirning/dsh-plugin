@@ -16,6 +16,9 @@
  *  - `view`          请求视图，默认 `org`（工作台是组织维度）；
  *  - `wslcPath` / `podmanPath` 容器工具的可执行文件（容器管理页签用）；
  *    缺省时依次看 `DSH_WSLC_BIN` / `DSH_PODMAN_BIN`、默认安装位置、PATH。
+ *  - `pmsScriptsDir` / `pythonPath` / `pmsWindowDays` / `pmsLimit` / `pmsTimeoutMs`
+ *    「公司任务管理 → PMS」页签的只读查询参数（默认复用
+ *    `~/.agents/skills/midea-office-suite/scripts` 与 `python`，近 90 天、最多 100 条）。
  *
  * @module dsh-devops-tasks
  */

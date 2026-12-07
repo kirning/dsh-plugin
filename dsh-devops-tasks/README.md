@@ -1,6 +1,6 @@
-# dsh-devops-tasks — DSH Web 插件：我的工作台（会话管理 + DevOps 待办）
+# dsh-devops-tasks — DSH Web 插件：我的工作台（会话管理 + 公司任务）
 
-在 DeepSeek Harness Web GUI 的侧边栏加一个「我的工作台」入口，面板分两个页签：
+在 DeepSeek Harness Web GUI 的侧边栏加一个「我的工作台」入口，面板分三个页签：
 
 **会话管理**（默认，纯客户端、零请求）
 
@@ -17,7 +17,11 @@
   + 标题搜索（标题与备注都能搜）
 - 排序：置顶的按置顶时间排在最前，其余按最近使用时间倒序（不分工作区）；已归档与子代理会话不展示
 
-**Devops 管理**
+**公司任务管理**
+
+页签内再分 **Devops** / **PMS** 两个子页签，默认 Devops；PMS 首次切过去才加载，来回切换不重复请求。
+
+*Devops 子页签*（原有工作项看板，数据与行为不变）
 
 - **五张卡片**：全部 / 待办 / 待审 / 我创建的（各自带分类明细）+ **任务点数合计**（跟着当前列表一起算，
   换系统勾选、加搜索词、切状态/类型都会立刻变）
@@ -28,8 +32,20 @@
 - **搜索框**：在前端按编号/标题过滤，不发新请求
 - **刷新**：手动强制刷新，并显示数据来自缓存还是刚取回
 
+*PMS 子页签*
+
+- 列出**当前 PMS 账号作为责任人/创建人、近 90 天有变更**的任务，按更新时间倒序，最多 100 条
+- 列：任务编号、标题（下方带项目 · 计划节点）、任务点数、审核人、进度、状态、责任人、计划完成时间（逾期标红，已完结不标）、更新时间
+- **筛选**：标题模糊、编号模糊（支持 TSK 前缀）、计划完成月（默认当前月，另有「全部」）、状态；均为**当前已加载数据内**的前端过滤
+- **手动刷新**：进入页签不发请求，先读 `localStorage` 缓存（`dsh-devops-tasks:pms-cache`）并显示「更新于」；
+  刷新时旧表格保持不动、按钮转圈，成功后替换，失败保留旧数据并给出错误与重试；无缓存时提示点击刷新
+- **点击行为**：编号新窗口打开 PMS 任务详情；标题打开抽屉，展示基本字段与任务描述（描述按需从宿主查一次）
+- 数据由**宿主半**只读查询 PMS 后返回；PMS 的 cookie/usertoken 只留在宿主 Python 进程内，
+  不进浏览器、不写配置、不进日志
+
 数据来自 DevSecOps（`devsecops.midea.com`）的 MCP OpenApi 通道，也就是 DSH 里那个
 `devops-mcp-agile` MCP 服务；插件宿主半复用它配置里的 URL/PAT，PAT 不会进浏览器。
+PMS 侧复用本机 `midea-office-suite` 的 `pms_task.py`/`_pms_task.py` 登录态，同样只在宿主侧调用。
 
 ## 结构
 
@@ -40,7 +56,8 @@ dsh-devops-tasks/
 ├── lib/mcp.js          # 极简 MCP Streamable-HTTP JSON-RPC 客户端 + 端点发现
 ├── lib/devops.js       # 取数：三个桶的 scene、字段归一化、去重、排序、缓存
 ├── lib/containers.js   # wslc / podman 容器列表与启停（list/ps --all --format json + start/stop）
-├── lib/routes.js       # /health、/snapshot（stale-while-revalidate）、/item-*、/containers、/containers/{start,stop}
+├── lib/pms.js          # PMS 只读查询（pms_task.py 的 _pms_task 客户端，双视图合并 + 单任务详情 + 45s 缓存）
+├── lib/routes.js       # /health、/snapshot（stale-while-revalidate）、/item-*、/pms-tasks、/containers、/containers/{start,stop}
 ├── cordis.patch.yml    # 自动挂载行
 └── package.json
 ```
@@ -53,6 +70,8 @@ dsh-devops-tasks/
 | `GET /api/dsh-devops-tasks/snapshot` | 完整快照：`counts`、`tabs.todo/review/created`（`items/total/truncated/partial`）、`warnings`、`fetchedAt`、`stale`。加 `?force=1` 强制回源 |
 | `GET /api/dsh-devops-tasks/item-detail?id=&systemId=` | 一条工作项的详情（按 `basic/people/plan/desc` 分组），平台响应是信封，`fieldList` 在 `body` 下一层 |
 | `GET /api/dsh-devops-tasks/item-log?id=&page=&size=` | 一条工作项的活动日志（`/agile-service/opera/list/{id}/1`，`size` 上限 100） |
+| `GET /api/dsh-devops-tasks/pms-tasks?force=1&status=` | 当前 PMS 账号近 90 天（责任人/创建人）的任务：`rows`（编号/标题/项目/计划节点/状态/责任人/审核人/任务点数/进度/计划起止/创建/更新时间）、`total`、`truncated`、`user`、`errors`、`fetchedAt`；宿主内存缓存 45s，`force=1` 跳过；`status` 可按状态下筛 |
+| `GET /api/dsh-devops-tasks/pms-task-detail?id=` | 一条 PMS 任务的详情：编号/标题/项目/计划节点/状态/责任人/审核人/任务点数/进度/计划起止/创建时间/`description`（PMS 的 HTML 描述原文，由浏览器转纯文本） |
 | `GET /api/dsh-devops-tasks/containers?engine=wslc\|podman` | 所选容器工具的容器列表：`engine`、`containers`（`name/state/status/image/ports/created/createdText/networks/pod/id`）、`count`、`fetchedAt`；不带 `engine` 时用 `wslc` |
 | `POST /api/dsh-devops-tasks/containers/start` | 启动一个容器，体 `{"id":"<短 id 或名字>","engine":"wslc\|podman"}`；成功 `{id, engine, action, output, ranAt}`，失败 502 `{error}` |
 | `POST /api/dsh-devops-tasks/containers/stop` | 停止一个容器（优雅停止，宽限期由容器工具决定），其余同上 |
